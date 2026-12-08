@@ -1,0 +1,3058 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>RITA FROZEN — POS Kasir</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              mono: ["JetBrains Mono", "monospace"],
+            },
+          },
+        },
+      };
+    </script>
+
+    <style>
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 5px;
+        height: 5px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+
+      /* Animasi Bottom Sheet Mobile */
+      @keyframes slideUp {
+        from {
+          transform: translateY(100%);
+          opacity: 0.7;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+      .animate-slide-up {
+        animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      /* Styling Khusus Struk Thermal */
+      .receipt-paper {
+        box-sizing: border-box;
+        width: 58mm;
+        max-width: 100%;
+        font-family: "JetBrains Mono", "Courier New", monospace;
+        background: #ffffff;
+        color: #000000;
+        line-height: 1.35;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        box-shadow: 0 12px 28px -5px rgba(0, 0, 0, 0.14);
+        transition: width 0.2s ease;
+      }
+      .receipt-paper * {
+        box-sizing: border-box;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .receipt-paper [style*="display: flex"] {
+        min-width: 0;
+        flex-wrap: wrap;
+        gap: 2px 5px;
+      }
+      .receipt-paper [style*="display: flex"] > span {
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+
+      .receipt-58mm {
+        width: 58mm;
+        font-size: 10px;
+        padding: 3mm 2.5mm;
+      }
+      .receipt-80mm {
+        width: 80mm;
+        font-size: 11.5px;
+        padding: 4mm;
+      }
+
+      .receipt-divider {
+        border-top: 1px dashed #000;
+        margin: 6px 0;
+      }
+
+      /* Pengaturan Cetak Printer Thermal (@media print) */
+      @media print {
+        @page {
+          margin: 0;
+          size: auto;
+        }
+
+        body {
+          background: #ffffff !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+
+        #app-shell,
+        #toast-container,
+        #mobile-bottom-bar,
+        .modal-backdrop,
+        .no-print {
+          display: none !important;
+        }
+
+        #print-section {
+          display: block !important;
+          position: static !important;
+          width: 100% !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          background: #ffffff !important;
+        }
+
+        #printable-receipt {
+          box-sizing: border-box !important;
+          width: 58mm;
+          max-width: 58mm;
+          text-transform: uppercase !important;
+          overflow-wrap: anywhere !important;
+          word-break: break-word !important;
+          box-shadow: none !important;
+          margin: 0 !important;
+          border: none !important;
+        }
+        #printable-receipt.receipt-80mm {
+          width: 80mm;
+          max-width: 80mm;
+        }
+        #printable-receipt * {
+          max-width: 100% !important;
+          overflow-wrap: anywhere !important;
+          word-break: break-word !important;
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900"
+  >
+    <!-- Toast Notification Container -->
+    <div
+      id="toast-container"
+      class="fixed top-3 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"
+    ></div>
+
+    <!-- Area Khusus Print (Hidden di Layar Normal, Muncul saat Print) -->
+    <div id="print-section" class="hidden">
+      <div id="printable-receipt"></div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN APPLICATION SHELL (MOBILE-FIRST & DESKTOP SPLIT-SCREEN)          -->
+    <!-- ===================================================================== -->
+    <div
+      id="app-shell"
+      class="min-h-screen flex flex-col h-screen overflow-hidden"
+    >
+      <!-- Top Header Compact -->
+      <header
+        class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 flex items-center justify-between shrink-0 z-20 shadow-2xs"
+      >
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div
+            class="bg-emerald-600 text-white p-2 rounded-xl shadow-xs shrink-0"
+          >
+            <i data-lucide="store" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1
+              class="font-extrabold text-slate-900 text-sm sm:text-base truncate"
+              id="header-store-name"
+            >
+              RITA FROZEN
+            </h1>
+            <div class="flex items-center gap-1.5 text-[11px]">
+              <span
+                id="connection-badge"
+                class="inline-flex items-center gap-1 text-amber-600 font-medium"
+              >
+                <span
+                  class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"
+                ></span>
+                Memuat...
+              </span>
+              <span class="text-slate-300">•</span>
+              <span
+                id="header-paper-badge"
+                class="font-mono font-semibold text-slate-500"
+                >58mm</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            onclick="openCustomItemModal()"
+            class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 active:scale-95 rounded-xl transition cursor-pointer"
+            title="Tambah Item Manual"
+          >
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Item Manual</span>
+          </button>
+
+          <button
+            onclick="fetchSpreadsheetData(true)"
+            class="p-2 text-slate-600 bg-slate-100 hover:bg-slate-200 active:scale-95 rounded-xl transition cursor-pointer"
+            title="Sync Ulang Data Spreadsheet"
+          >
+            <i data-lucide="refresh-cw" id="refresh-icon" class="w-4 h-4"></i>
+          </button>
+
+          <a
+            href="rita-frozen-history.html"
+            class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
+            title="Riwayat Transaksi"
+          >
+            <i data-lucide="history" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Riwayat</span>
+          </a>
+
+          <button
+            onclick="openSettingsModal()"
+            class="p-2 text-slate-600 bg-slate-100 hover:bg-slate-200 active:scale-95 rounded-xl transition cursor-pointer"
+            title="Pengaturan Toko & Printer"
+          >
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 flex overflow-hidden relative">
+        <!-- ================================================================= -->
+        <!-- KOLOM KIRI: KATALOG PRODUK MOBILE-FIRST                           -->
+        <!-- ================================================================= -->
+        <section
+          id="panel-catalog"
+          class="w-full lg:w-[58%] xl:w-[62%] flex flex-col h-full bg-slate-100 lg:border-r lg:border-slate-200"
+        >
+          <!-- Search Bar & Filter Strip -->
+          <div
+            class="p-3 sm:p-4 bg-white border-b border-slate-200 shrink-0 space-y-2.5"
+          >
+            <div class="flex items-center gap-2">
+              <!-- Input Pencarian Besar & Nyaman -->
+              <div class="relative flex-1">
+                <i
+                  data-lucide="search"
+                  class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                ></i>
+                <input
+                  type="text"
+                  id="search-input"
+                  placeholder="Cari barang, satuan (PCS, SLOP, DUS)..."
+                  class="w-full pl-10 pr-9 py-2.5 bg-slate-100/80 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+                />
+                <button
+                  id="clear-search-btn"
+                  onclick="clearSearch()"
+                  class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-200/70"
+                >
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <!-- Sort Select -->
+              <select
+                id="sort-select"
+                onchange="renderCatalog()"
+                class="px-2.5 py-2.5 bg-slate-100/80 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shrink-0"
+              >
+                <option value="name-asc">A - Z</option>
+                <option value="name-desc">Z - A</option>
+                <option value="price-asc">Termurah</option>
+                <option value="price-desc">Termahal</option>
+              </select>
+            </div>
+
+            <!-- Filter Cepat & Info Jumlah Produk -->
+            <div class="flex items-center justify-between gap-2">
+              <div
+                class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+              >
+                <button
+                  type="button"
+                  onclick="setQuickFilter('all')"
+                  id="filter-chip-all"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white transition cursor-pointer shrink-0"
+                >
+                  Semua
+                </button>
+                <button
+                  type="button"
+                  onclick="setQuickFilter('multi')"
+                  id="filter-chip-multi"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer shrink-0"
+                >
+                  Multi Satuan
+                </button>
+                <button
+                  type="button"
+                  onclick="setQuickFilter('edited')"
+                  id="filter-chip-edited"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer shrink-0"
+                >
+                  Diedit Lokal
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <span
+                  id="catalog-info-text"
+                  class="text-[11px] font-medium text-slate-500"
+                  >0 produk</span
+                >
+                <button
+                  id="reset-local-btn"
+                  onclick="openResetConfirmModal()"
+                  class="hidden items-center gap-1 px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg text-[10px] font-bold transition cursor-pointer"
+                  title="Kembalikan semua edit lokal ke data asli"
+                >
+                  <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                  <span>Reset</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Product Grid Container -->
+          <div id="catalog-container" class="flex-1 overflow-y-auto p-3 sm:p-4">
+            <!-- Loading Skeleton -->
+            <div
+              id="catalog-loading"
+              class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3"
+            >
+              <div
+                class="bg-white p-3.5 rounded-2xl border border-slate-200 animate-pulse space-y-3 h-32"
+              >
+                <div class="h-4 bg-slate-200 rounded w-3/4"></div>
+                <div class="h-3 bg-slate-100 rounded w-1/2"></div>
+                <div class="h-6 bg-slate-200 rounded w-2/3 mt-4"></div>
+              </div>
+              <div
+                class="bg-white p-3.5 rounded-2xl border border-slate-200 animate-pulse space-y-3 h-32"
+              >
+                <div class="h-4 bg-slate-200 rounded w-2/3"></div>
+                <div class="h-3 bg-slate-100 rounded w-1/3"></div>
+                <div class="h-6 bg-slate-200 rounded w-1/2 mt-4"></div>
+              </div>
+              <div
+                class="bg-white p-3.5 rounded-2xl border border-slate-200 animate-pulse space-y-3 h-32"
+              >
+                <div class="h-4 bg-slate-200 rounded w-4/5"></div>
+                <div class="h-3 bg-slate-100 rounded w-1/2"></div>
+                <div class="h-6 bg-slate-200 rounded w-2/3 mt-4"></div>
+              </div>
+              <div
+                class="bg-white p-3.5 rounded-2xl border border-slate-200 animate-pulse space-y-3 h-32"
+              >
+                <div class="h-4 bg-slate-200 rounded w-3/5"></div>
+                <div class="h-3 bg-slate-100 rounded w-2/5"></div>
+                <div class="h-6 bg-slate-200 rounded w-1/2 mt-4"></div>
+              </div>
+            </div>
+
+            <!-- Grid Kartu Produk (2 Kolom di Mobile, 3-4 Kolom di Tablet/Desktop) -->
+            <div
+              id="product-grid"
+              class="hidden grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3 pb-24 lg:pb-6"
+            ></div>
+
+            <!-- Empty State -->
+            <div
+              id="catalog-empty"
+              class="hidden flex-col items-center justify-center py-16 text-center px-4"
+            >
+              <div class="bg-slate-200/80 p-4 rounded-full mb-3 text-slate-500">
+                <i data-lucide="package-search" class="w-8 h-8"></i>
+              </div>
+              <h3 class="font-bold text-slate-700 text-sm sm:text-base">
+                Produk tidak ditemukan
+              </h3>
+              <p class="text-xs text-slate-500 max-w-xs mt-1">
+                Ubah kata kunci pencarian atau tambahkan barang manual ke
+                transaksi.
+              </p>
+              <button
+                onclick="openCustomItemModal()"
+                class="mt-4 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer"
+              >
+                + Tambah Item Manual
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- KOLOM KANAN / MOBILE BOTTOM SHEET DRAWER: KERANJANG & CHECKOUT    -->
+        <!-- ================================================================= -->
+        <!-- Backdrop khusus mobile drawer -->
+        <div
+          id="mobile-cart-backdrop"
+          onclick="closeMobileCartDrawer()"
+          class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"
+        ></div>
+
+        <section
+          id="panel-cart"
+          class="fixed inset-x-0 bottom-0 h-[92vh] rounded-t-3xl shadow-2xl z-40 transform translate-y-full transition-transform duration-300 ease-out lg:static lg:translate-y-0 lg:h-full lg:rounded-none lg:shadow-none lg:z-10 w-full lg:w-[42%] xl:w-[38%] flex flex-col bg-white"
+        >
+          <!-- Handle Bar Drag Indicator (Khusus Mobile) -->
+          <div
+            class="lg:hidden flex justify-center pt-2.5 pb-1 shrink-0"
+            onclick="closeMobileCartDrawer()"
+          >
+            <div class="w-12 h-1.5 bg-slate-300 rounded-full"></div>
+          </div>
+
+          <!-- Header Keranjang -->
+          <div
+            class="px-4 py-2.5 sm:py-3 border-b border-slate-200 flex items-center justify-between bg-white shrink-0"
+          >
+            <div class="flex items-center gap-2">
+              <div class="bg-emerald-100 text-emerald-700 p-1.5 rounded-lg">
+                <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h2 class="font-bold text-slate-900 text-sm">
+                    Keranjang Transaksi
+                  </h2>
+                  <span
+                    id="cart-item-count"
+                    class="bg-emerald-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full"
+                    >0</span
+                  >
+                </div>
+                <span
+                  id="receipt-no-display"
+                  class="text-[11px] font-mono text-slate-400"
+                  >#TRX-0001</span
+                >
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button
+                onclick="openCustomItemModal()"
+                class="px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition cursor-pointer"
+                title="Tambah Item Bebas"
+              >
+                + Manual
+              </button>
+              <button
+                onclick="clearCart()"
+                class="px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-50 rounded-lg font-semibold transition cursor-pointer"
+                title="Kosongkan Keranjang"
+              >
+                Hapus
+              </button>
+              <button
+                onclick="closeMobileCartDrawer()"
+                class="lg:hidden p-1.5 text-slate-400 hover:text-slate-700 bg-slate-100 rounded-lg"
+              >
+                <i data-lucide="chevron-down" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Input Nama Pelanggan -->
+          <div
+            class="px-4 py-2 border-b border-slate-100 bg-slate-50/70 shrink-0 flex items-center gap-2"
+          >
+            <i
+              data-lucide="user"
+              class="w-3.5 h-3.5 text-slate-400 shrink-0"
+            ></i>
+            <input
+              type="text"
+              id="customer-name-input"
+              oninput="saveCartToStorage()"
+              placeholder="Nama Pelanggan / No. Meja (Opsional)"
+              class="w-full text-xs font-medium text-slate-700 placeholder-slate-400 bg-transparent focus:outline-none"
+            />
+          </div>
+
+          <!-- Daftar Item Keranjang -->
+          <div
+            id="cart-items-container"
+            class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5 bg-slate-50/50"
+          >
+            <!-- State Kosong -->
+            <div
+              id="cart-empty-state"
+              class="h-full flex flex-col items-center justify-center text-center py-8 text-slate-400"
+            >
+              <div class="bg-slate-100 p-4 rounded-full mb-3">
+                <i
+                  data-lucide="shopping-cart"
+                  class="w-8 h-8 text-slate-300"
+                ></i>
+              </div>
+              <p class="text-sm font-bold text-slate-600">
+                Keranjang masih kosong
+              </p>
+              <p class="text-xs text-slate-400 mt-1 max-w-[240px]">
+                Tap produk di katalog untuk memilih satuan (UOM) dan memasukkan
+                ke keranjang.
+              </p>
+            </div>
+
+            <!-- List Item Dinamis -->
+            <div id="cart-list" class="space-y-2.5 hidden"></div>
+          </div>
+
+          <!-- Ringkasan Pembayaran & Checkout (Sticky Bottom) -->
+          <div
+            class="border-t border-slate-200 bg-white p-3.5 sm:p-4 shrink-0 space-y-3 shadow-[0_-6px_20px_-5px_rgba(0,0,0,0.06)]"
+          >
+            <!-- Subtotal & Diskon (Rp) -->
+            <div class="space-y-1.5 text-xs">
+              <div class="flex justify-between text-slate-600">
+                <span>Subtotal</span>
+                <span id="summary-subtotal" class="font-bold text-slate-800"
+                  >Rp 0</span
+                >
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-600">Diskon (Rp)</span>
+                <div class="relative w-32">
+                  <span
+                    class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400"
+                    >Rp</span
+                  >
+                  <input
+                    type="number"
+                    id="discount-value"
+                    value="0"
+                    min="0"
+                    oninput="
+                      recalculateTotals();
+                      saveCartToStorage();
+                    "
+                    class="w-full pl-8 pr-2.5 py-1 text-right bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div
+                class="flex justify-between items-center pt-1.5 border-t border-dashed border-slate-200"
+              >
+                <span class="font-extrabold text-sm text-slate-900"
+                  >TOTAL BAYAR</span
+                >
+                <span
+                  id="summary-total"
+                  class="font-extrabold text-lg sm:text-xl text-emerald-600"
+                  >Rp 0</span
+                >
+              </div>
+            </div>
+
+            <!-- Input Uang Tunai & Shortcut Pecahan -->
+            <div
+              class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <label
+                  for="cash-input"
+                  class="text-xs font-bold text-slate-700 shrink-0"
+                  >Uang Tunai</label
+                >
+                <div class="relative w-40 sm:w-44">
+                  <span
+                    class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400"
+                    >Rp</span
+                  >
+                  <input
+                    type="text"
+                    id="cash-input"
+                    placeholder="0"
+                    inputmode="numeric"
+                    oninput="handleCashInput(this)"
+                    class="w-full pl-8 pr-2.5 py-1.5 text-right bg-white border border-slate-300 rounded-lg text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <!-- Shortcut Pecahan Rupiah -->
+              <div class="grid grid-cols-5 gap-1">
+                <button
+                  type="button"
+                  onclick="setExactCash()"
+                  class="py-1.5 px-1 text-[11px] font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-lg transition cursor-pointer"
+                >
+                  Pas
+                </button>
+                <button
+                  type="button"
+                  onclick="setCashAmount(10000)"
+                  class="py-1.5 px-1 text-[11px] font-semibold bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg transition cursor-pointer"
+                >
+                  10rb
+                </button>
+                <button
+                  type="button"
+                  onclick="setCashAmount(20000)"
+                  class="py-1.5 px-1 text-[11px] font-semibold bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg transition cursor-pointer"
+                >
+                  20rb
+                </button>
+                <button
+                  type="button"
+                  onclick="setCashAmount(50000)"
+                  class="py-1.5 px-1 text-[11px] font-semibold bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg transition cursor-pointer"
+                >
+                  50rb
+                </button>
+                <button
+                  type="button"
+                  onclick="setCashAmount(100000)"
+                  class="py-1.5 px-1 text-[11px] font-semibold bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg transition cursor-pointer"
+                >
+                  100rb
+                </button>
+              </div>
+
+              <div
+                class="flex justify-between items-center pt-1 border-t border-slate-200 text-xs"
+              >
+                <span class="font-semibold text-slate-600">Kembalian</span>
+                <span
+                  id="summary-change"
+                  class="font-extrabold text-sm text-slate-800"
+                  >Rp 0</span
+                >
+              </div>
+            </div>
+
+            <!-- Tombol Checkout & Struk -->
+            <div class="grid grid-cols-5 gap-2">
+              <button
+                onclick="openReceiptPreviewModal()"
+                class="col-span-3 py-3 px-3 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer"
+              >
+                <i data-lucide="receipt" class="w-4 h-4"></i>
+                <span>Pratinjau Struk</span>
+              </button>
+              <button
+                onclick="directPrintThermal()"
+                class="col-span-2 py-3 px-3 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer"
+              >
+                <i data-lucide="printer" class="w-4 h-4 text-emerald-400"></i>
+                <span>Cetak</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- STICKY BOTTOM CART BAR (KHUSUS MOBILE < 1024px)                       -->
+    <!-- ===================================================================== -->
+    <div
+      id="mobile-bottom-bar"
+      class="lg:hidden fixed bottom-0 inset-x-0 z-20 p-3 bg-gradient-to-t from-slate-100 via-slate-100/95 to-transparent pointer-events-none"
+    >
+      <button
+        type="button"
+        onclick="openMobileCartDrawer()"
+        class="pointer-events-auto w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white px-4 py-3.5 rounded-2xl shadow-xl flex items-center justify-between transition cursor-pointer"
+      >
+        <div class="flex items-center gap-3">
+          <div class="relative bg-emerald-500 text-slate-950 p-2 rounded-xl">
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            <span
+              id="mobile-bar-badge"
+              class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center border-2 border-slate-900"
+              >0</span
+            >
+          </div>
+          <div class="text-left">
+            <div class="text-[11px] text-slate-400 font-medium">
+              Total Keranjang
+            </div>
+            <div
+              id="mobile-bar-total"
+              class="text-base font-extrabold text-white leading-tight"
+            >
+              Rp 0
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="flex items-center gap-1.5 bg-emerald-600 px-3.5 py-2 rounded-xl text-xs font-bold text-white"
+        >
+          <span>Lihat Keranjang & Bayar</span>
+          <i data-lucide="chevron-up" class="w-4 h-4"></i>
+        </div>
+      </button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL / BOTTOM SHEET PILIH SATUAN (UOM) MULTI-HARGA                   -->
+    <!-- ===================================================================== -->
+    <div
+      id="modal-uom-picker"
+      class="modal-backdrop fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/65 backdrop-blur-xs sm:p-4"
+    >
+      <div
+        class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] animate-slide-up"
+      >
+        <!-- Drag Handle Mobile -->
+        <div class="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
+          <div class="w-10 h-1.5 bg-slate-300 rounded-full"></div>
+        </div>
+
+        <!-- Header Modal UOM -->
+        <div
+          class="px-5 py-3.5 border-b border-slate-200 flex items-start justify-between gap-3 bg-slate-50/70"
+        >
+          <div>
+            <span
+              class="inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md mb-1"
+              >Pilih Satuan (UOM)</span
+            >
+            <h3
+              id="uom-modal-product-name"
+              class="font-extrabold text-slate-900 text-base leading-snug"
+            >
+              Nama Produk
+            </h3>
+          </div>
+          <button
+            type="button"
+            onclick="closeModal('modal-uom-picker')"
+            class="p-1.5 text-slate-400 hover:text-slate-700 bg-white border border-slate-200 rounded-xl shrink-0 cursor-pointer"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Body Pilihan UOM, Qty & Catatan -->
+        <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+          <!-- Daftar Kartu Pilihan Satuan (PCS / SLOP / DUS) -->
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-2"
+              >Tap satuan untuk memilih (atau langsung masuk keranjang):</label
+            >
+            <div id="uom-options-list" class="grid grid-cols-1 gap-2.5">
+              <!-- Kartu UOM dirender dinamis via JS -->
+            </div>
+          </div>
+
+          <!-- Pengaturan Qty & Deskripsi Opsional Sebelum Masuk Keranjang -->
+          <div
+            class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/90 space-y-3"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700">Jumlah (Qty)</span>
+              <div
+                class="flex items-center gap-1 bg-white border border-slate-300 rounded-xl p-1"
+              >
+                <button
+                  type="button"
+                  onclick="adjustUomModalQty(-1)"
+                  class="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-700 cursor-pointer"
+                >
+                  -
+                </button>
+                <input
+                  type="number"
+                  id="uom-modal-qty"
+                  value="1"
+                  min="1"
+                  class="w-12 text-center font-extrabold text-sm text-slate-900 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onclick="adjustUomModalQty(1)"
+                  class="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-700 cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1"
+                >Deskripsi / Catatan Item (Opsional)</label
+              >
+              <input
+                type="text"
+                id="uom-modal-desc"
+                placeholder="Contoh: varian pedas, tanpa es, bonus 1..."
+                class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Tombol Konfirmasi -->
+        <div
+          class="px-5 py-3.5 border-t border-slate-200 bg-white flex items-center gap-2.5 shrink-0"
+        >
+          <button
+            type="button"
+            onclick="closeModal('modal-uom-picker')"
+            class="px-4 py-3 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onclick="confirmAddFromUomModal()"
+            class="flex-1 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-xl shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+            <span id="uom-modal-submit-label">Tambah ke Keranjang</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL EDIT PRODUK LOKAL (CLIENT-SIDE OVERRIDE)                        -->
+    <!-- ===================================================================== -->
+    <div
+      id="modal-edit-product"
+      class="modal-backdrop fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/65 backdrop-blur-xs sm:p-4"
+    >
+      <div
+        class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh] animate-slide-up"
+      >
+        <div
+          class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50"
+        >
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">
+              Edit Produk (Client-Side)
+            </h3>
+            <p class="text-[11px] text-slate-500">
+              Disimpan di perangkat ini tanpa mengubah Google Spreadsheet.
+            </p>
+          </div>
+          <button
+            onclick="closeModal('modal-edit-product')"
+            class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto space-y-4">
+          <input type="hidden" id="edit-prod-original-key" />
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Nama Barang</label
+            >
+            <input
+              type="text"
+              id="edit-prod-name"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-xs font-bold text-slate-700"
+                >Variasi Satuan (UOM) & Multi Harga</label
+              >
+              <button
+                type="button"
+                onclick="addEditVariationRow()"
+                class="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded-lg cursor-pointer"
+              >
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Satuan
+              </button>
+            </div>
+
+            <div id="edit-variations-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <div
+          class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2"
+        >
+          <button
+            type="button"
+            onclick="closeModal('modal-edit-product')"
+            class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onclick="saveProductEdit()"
+            class="px-5 py-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition cursor-pointer"
+          >
+            Simpan Lokal
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL TAMBAH ITEM MANUAL / CUSTOM                                     -->
+    <!-- ===================================================================== -->
+    <div
+      id="modal-custom-item"
+      class="modal-backdrop fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/65 backdrop-blur-xs sm:p-4"
+    >
+      <div
+        class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-slide-up"
+      >
+        <div
+          class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50"
+        >
+          <h3 class="font-bold text-slate-900 text-base">Tambah Item Manual</h3>
+          <button
+            onclick="closeModal('modal-custom-item')"
+            class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form onsubmit="submitCustomItem(event)" class="p-5 space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Nama Barang / Jasa *</label
+            >
+            <input
+              type="text"
+              id="custom-item-name"
+              required
+              placeholder="Contoh: Ongkos Kirim / Barang Non-Katalog"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1"
+                >Satuan (UOM)</label
+              >
+              <input
+                type="text"
+                id="custom-item-unit"
+                value="PCS"
+                placeholder="PCS / DUS / PACK"
+                class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1"
+                >Qty *</label
+              >
+              <input
+                type="number"
+                id="custom-item-qty"
+                value="1"
+                min="1"
+                required
+                class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Harga Satuan (Rp) *</label
+            >
+            <input
+              type="number"
+              id="custom-item-price"
+              required
+              min="0"
+              placeholder="15000"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Deskripsi / Catatan (Tampil di Struk)</label
+            >
+            <input
+              type="text"
+              id="custom-item-desc"
+              placeholder="Contoh: Warna hitam, bonus 1..."
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+
+          <div class="pt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              onclick="closeModal('modal-custom-item')"
+              class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm cursor-pointer"
+            >
+              + Masuk Keranjang
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL PENGATURAN TOKO & PRINTER THERMAL (58mm / 80mm)                 -->
+    <!-- ===================================================================== -->
+    <div
+      id="modal-settings"
+      class="modal-backdrop fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/65 backdrop-blur-xs sm:p-4"
+    >
+      <div
+        class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[92vh] animate-slide-up"
+      >
+        <div
+          class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0"
+        >
+          <div class="flex items-center gap-2">
+            <i data-lucide="settings" class="w-4 h-4 text-emerald-600"></i>
+            <h3 class="font-bold text-slate-900 text-base">
+              Pengaturan Toko & Printer
+            </h3>
+          </div>
+          <button
+            onclick="closeModal('modal-settings')"
+            class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form
+          onsubmit="saveStoreSettings(event)"
+          class="p-5 overflow-y-auto space-y-3.5"
+        >
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Nama Toko / Usaha</label
+            >
+            <input
+              type="text"
+              id="set-store-name"
+              required
+              class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Alamat Toko</label
+            >
+            <textarea
+              id="set-store-address"
+              rows="2"
+              class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            ></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1"
+                >No. HP / WhatsApp</label
+              >
+              <input
+                type="text"
+                id="set-store-phone"
+                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1"
+                >Nama Kasir</label
+              >
+              <input
+                type="text"
+                id="set-cashier-name"
+                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5"
+              >Ukuran Kertas Thermal</label
+            >
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="cursor-pointer">
+                <input
+                  type="radio"
+                  name="paperSize"
+                  value="58mm"
+                  class="peer sr-only"
+                  checked
+                />
+                <div
+                  class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/70 text-center transition"
+                >
+                  <div class="font-extrabold text-sm text-slate-900">58 mm</div>
+                  <div class="text-[11px] text-slate-500">
+                    Printer Bluetooth Mini
+                  </div>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input
+                  type="radio"
+                  name="paperSize"
+                  value="80mm"
+                  class="peer sr-only"
+                />
+                <div
+                  class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50/70 text-center transition"
+                >
+                  <div class="font-extrabold text-sm text-slate-900">80 mm</div>
+                  <div class="text-[11px] text-slate-500">
+                    Printer Kasir Desktop
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"
+              >Footer Struk</label
+            >
+            <textarea
+              id="set-store-footer"
+              rows="2"
+              readonly
+              class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-slate-100 focus:outline-none"
+            >
+Barang yang sudah dibeli tidak dapat dikembalikan
+====== TERIMAKASIH ======</textarea
+            >
+            <p class="text-[10px] text-slate-500 mt-1">
+              Footer struk ditetapkan untuk RITA FROZEN.
+            </p>
+          </div>
+
+          <div class="pt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              onclick="closeModal('modal-settings')"
+              class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm cursor-pointer"
+            >
+              Simpan Pengaturan
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL PRATINJAU STRUK & CETAK THERMAL (58mm / 80mm)                   -->
+    <!-- ===================================================================== -->
+    <div
+      id="modal-receipt-preview"
+      class="modal-backdrop fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/75 backdrop-blur-xs sm:p-4"
+    >
+      <div
+        class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[94vh] animate-slide-up"
+      >
+        <div
+          class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0"
+        >
+          <div class="flex items-center gap-2">
+            <i data-lucide="receipt" class="w-5 h-5 text-emerald-600"></i>
+            <div>
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base">
+                Pratinjau Struk Thermal
+              </h3>
+              <p class="text-[11px] text-slate-500">
+                Cek detail nota sebelum mencetak
+              </p>
+            </div>
+          </div>
+          <button
+            onclick="closeModal('modal-receipt-preview')"
+            class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+          >
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Switcher Cepat Lebar Kertas 58mm / 80mm -->
+        <div
+          class="px-5 py-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between shrink-0"
+        >
+          <span class="text-xs font-bold text-slate-600">Lebar Kertas:</span>
+          <div class="inline-flex rounded-xl bg-slate-200/90 p-1">
+            <button
+              type="button"
+              id="preview-btn-58"
+              onclick="changePaperSizeQuick('58mm')"
+              class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer"
+            >
+              58 mm
+            </button>
+            <button
+              type="button"
+              id="preview-btn-80"
+              onclick="changePaperSizeQuick('80mm')"
+              class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer"
+            >
+              80 mm
+            </button>
+          </div>
+        </div>
+
+        <!-- Area Kertas Struk -->
+        <div
+          class="flex-1 overflow-y-auto p-5 sm:p-6 bg-slate-200/75 flex justify-center items-start"
+        >
+          <div id="receipt-preview-container"></div>
+        </div>
+
+        <!-- Footer Tombol Cetak & Transaksi Baru -->
+        <div
+          class="px-4 sm:px-5 py-3.5 border-t border-slate-200 bg-white flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shrink-0"
+        >
+          <button
+            type="button"
+            onclick="startNewTransaction()"
+            class="w-full sm:w-auto px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
+          >
+            <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+            <span>Transaksi Baru</span>
+          </button>
+
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <button
+              type="button"
+              onclick="closeModal('modal-receipt-preview')"
+              class="flex-1 sm:flex-initial px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer"
+            >
+              Tutup
+            </button>
+            <button
+              type="button"
+              onclick="connectBlePrinter()"
+              class="flex-1 sm:flex-initial px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <i data-lucide="bluetooth" class="w-4 h-4"></i>
+              <span id="ble-connect-label">Hubungkan BLE</span>
+            </button>
+            <button
+              type="button"
+              onclick="printBluetoothReceipt()"
+              class="flex-1 sm:flex-initial px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <i data-lucide="bluetooth" class="w-4 h-4"></i>
+              <span>Cetak Bluetooth</span>
+            </button>
+            <button
+              type="button"
+              onclick="triggerThermalPrint()"
+              class="flex-1 sm:flex-initial px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Cetak Struk</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL KONFIRMASI RESET PERUBAHAN LOKAL                                -->
+    <!-- ===================================================================== -->
+    <div
+      id="modal-reset-confirm"
+      class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4"
+    >
+      <div
+        class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 text-center space-y-4"
+      >
+        <div
+          class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto"
+        >
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">
+            Reset Data Lokal Produk?
+          </h3>
+          <p class="text-xs text-slate-500 mt-1">
+            Semua perubahan nama barang dan multi-harga yang Anda edit di
+            browser ini akan dihapus dan dikembalikan sesuai Google Spreadsheet.
+          </p>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button
+            onclick="closeModal('modal-reset-confirm')"
+            class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            onclick="confirmResetLocalOverrides()"
+            class="flex-1 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+          >
+            Ya, Reset Semua
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+    <!-- ===================================================================== -->
+    <script>
+      const SPREADSHEET_API_URL =
+        "https://script.google.com/macros/s/AKfycbxMZKsplbUsrvDkP5LLXcLVFSamfHYtmr2lnRqgb6S0-SOtqP0a9M3xu47lXBZrM3Dnpw/exec?action=getData";
+
+      const STORAGE_KEYS = {
+        OVERRIDES: "pos_mobile_overrides_v2",
+        SETTINGS: "pos_mobile_settings_v2",
+        CART: "pos_mobile_cart_v2",
+        TRX_COUNTER: "pos_mobile_trx_counter_v2",
+        HISTORY: "rita_frozen_transaction_history_v1",
+      };
+
+      // State Aplikasi
+      let rawProducts = [];
+      let productOverrides = {};
+      let mergedProducts = [];
+      let cart = [];
+      let quickFilterMode = "all"; // 'all' | 'multi' | 'edited'
+      let trxCounter = 1;
+
+      // State Modal UOM Picker
+      let activeUomProduct = null;
+      let selectedUomIndex = 0;
+
+      let storeSettings = {
+        name: "RITA FROZEN",
+        address: "Jl. Raya Kudus - Colo, Kudus",
+        phone: "0812-3456-7890",
+        cashier: "Kasir",
+        paperSize: "58mm",
+        footer:
+          "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======",
+      };
+
+      // Data Fallback jika API sedang offline/CORS blocked
+      const MOCK_SPREADSHEET_ROWS = [
+        ["1", "Rokok Gudang Garam Surya 16", "Rokok", "PCS", "1 bks", "35000"],
+        [
+          "2",
+          "Rokok Gudang Garam Surya 16",
+          "Rokok",
+          "SLOP",
+          "10 bks",
+          "342000",
+        ],
+        [
+          "3",
+          "Rokok Gudang Garam Surya 16",
+          "Rokok",
+          "DUS",
+          "50 slop",
+          "16900000",
+        ],
+        ["4", "Beras Pandan Wangi Premium", "Sembako", "PCS", "1 kg", "16500"],
+        [
+          "5",
+          "Beras Pandan Wangi Premium",
+          "Sembako",
+          "KARUNG 5KG",
+          "5 kg",
+          "79000",
+        ],
+        [
+          "6",
+          "Beras Pandan Wangi Premium",
+          "Sembako",
+          "KARUNG 25KG",
+          "25 kg",
+          "385000",
+        ],
+        [
+          "7",
+          "Minyak Goreng Bimoli 2L",
+          "Sembako",
+          "POUCH",
+          "2 Liter",
+          "36000",
+        ],
+        ["8", "Minyak Goreng Bimoli 2L", "Sembako", "DUS", "6 pouch", "210000"],
+        [
+          "9",
+          "Kopi Kapal Api Special Mix",
+          "Minuman",
+          "PCS",
+          "1 sachet",
+          "2000",
+        ],
+        [
+          "10",
+          "Kopi Kapal Api Special Mix",
+          "Minuman",
+          "RENTENG",
+          "10 sachet",
+          "17500",
+        ],
+        [
+          "11",
+          "Kopi Kapal Api Special Mix",
+          "Minuman",
+          "DUS",
+          "12 renteng",
+          "204000",
+        ],
+        ["12", "Indomie Goreng Original", "Makanan", "PCS", "85 gr", "3500"],
+        ["13", "Indomie Goreng Original", "Makanan", "DUS", "40 pcs", "126000"],
+        [
+          "14",
+          "Air Mineral Le Minerale 600ml",
+          "Minuman",
+          "BOTOL",
+          "600 ml",
+          "3500",
+        ],
+        [
+          "15",
+          "Air Mineral Le Minerale 600ml",
+          "Minuman",
+          "DUS",
+          "24 botol",
+          "58000",
+        ],
+        ["16", "Gula Pasir Gulaku 1kg", "Sembako", "PCS", "1 kg", "17500"],
+      ];
+
+      // =========================================================================
+      // 1. INISIALISASI & LOCAL STORAGE
+      // =========================================================================
+      window.addEventListener("DOMContentLoaded", () => {
+        loadLocalStorageState();
+        updateStoreHeaderUI();
+        updateTrxNumberDisplay();
+        setupSearchListener();
+        renderCart();
+        fetchSpreadsheetData(false);
+        lucide.createIcons();
+      });
+
+      function loadLocalStorageState() {
+        try {
+          const savedOverrides = localStorage.getItem(STORAGE_KEYS.OVERRIDES);
+          if (savedOverrides) productOverrides = JSON.parse(savedOverrides);
+
+          const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+          if (savedSettings)
+            storeSettings = { ...storeSettings, ...JSON.parse(savedSettings) };
+          storeSettings.name = "RITA FROZEN";
+          storeSettings.footer =
+            "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======";
+
+          const savedCounter = localStorage.getItem(STORAGE_KEYS.TRX_COUNTER);
+          if (savedCounter) trxCounter = parseInt(savedCounter, 10) || 1;
+
+          const savedCartState = localStorage.getItem(STORAGE_KEYS.CART);
+          if (savedCartState) {
+            const parsed = JSON.parse(savedCartState);
+            if (Array.isArray(parsed.items)) cart = parsed.items;
+            if (parsed.customerName)
+              document.getElementById("customer-name-input").value =
+                parsed.customerName;
+            if (parsed.discountValue)
+              document.getElementById("discount-value").value =
+                parsed.discountValue;
+          }
+        } catch (e) {
+          console.warn("Gagal memuat state localStorage:", e);
+        }
+        updateResetOverrideButtonVisibility();
+      }
+
+      function saveCartToStorage() {
+        try {
+          const payload = {
+            items: cart,
+            customerName: document.getElementById("customer-name-input").value,
+            discountValue: document.getElementById("discount-value").value,
+          };
+          localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(payload));
+        } catch (e) {
+          console.warn("Gagal menyimpan keranjang:", e);
+        }
+      }
+
+      function saveOverridesToStorage() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEYS.OVERRIDES,
+            JSON.stringify(productOverrides),
+          );
+          updateResetOverrideButtonVisibility();
+        } catch (e) {
+          showToast("Gagal menyimpan perubahan lokal", "error");
+        }
+      }
+
+      function updateResetOverrideButtonVisibility() {
+        const btn = document.getElementById("reset-local-btn");
+        if (Object.keys(productOverrides).length > 0) {
+          btn.classList.remove("hidden");
+          btn.classList.add("inline-flex");
+        } else {
+          btn.classList.add("hidden");
+          btn.classList.remove("inline-flex");
+        }
+      }
+
+      // =========================================================================
+      // 2. FETCH & PARSING DATA SPREADSHEET
+      // =========================================================================
+      async function fetchSpreadsheetData(isManualRefresh = false) {
+        const badge = document.getElementById("connection-badge");
+        const refreshIcon = document.getElementById("refresh-icon");
+        const loadingEl = document.getElementById("catalog-loading");
+        const gridEl = document.getElementById("product-grid");
+
+        if (refreshIcon) refreshIcon.classList.add("animate-spin");
+        badge.className =
+          "inline-flex items-center gap-1 text-amber-600 font-semibold";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Sync...`;
+
+        if (rawProducts.length === 0) {
+          loadingEl.classList.remove("hidden");
+          gridEl.classList.add("hidden");
+        }
+
+        try {
+          const response = await fetch(SPREADSHEET_API_URL, {
+            method: "GET",
+            redirect: "follow",
+          });
+
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const json = await response.json();
+          if (!Array.isArray(json))
+            throw new Error("Format respons tidak valid");
+
+          rawProducts = groupSpreadsheetRows(json);
+          applyOverridesAndRender();
+
+          badge.className =
+            "inline-flex items-center gap-1 text-emerald-600 font-semibold";
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Online`;
+          if (isManualRefresh)
+            showToast(
+              `Sinkronisasi sukses (${rawProducts.length} produk)`,
+              "success",
+            );
+        } catch (error) {
+          console.warn(
+            "Fetch spreadsheet gagal, menggunakan data fallback:",
+            error,
+          );
+          rawProducts = groupSpreadsheetRows(MOCK_SPREADSHEET_ROWS);
+          applyOverridesAndRender();
+
+          badge.className =
+            "inline-flex items-center gap-1 text-amber-600 font-semibold";
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Offline Demo`;
+          if (isManualRefresh)
+            showToast("Koneksi terputus, memuat data contoh", "warning");
+        } finally {
+          loadingEl.classList.add("hidden");
+          if (refreshIcon) refreshIcon.classList.remove("animate-spin");
+        }
+      }
+
+      function groupSpreadsheetRows(rows) {
+        const groupedData = {};
+        rows.forEach((row) => {
+          if (!Array.isArray(row)) return;
+          const nama =
+            row[1] !== undefined &&
+            row[1] !== null &&
+            String(row[1]).trim() !== ""
+              ? String(row[1]).trim()
+              : "Tanpa Nama";
+
+          if (
+            nama.toLowerCase() === "nama barang" ||
+            nama.toLowerCase() === "nama produk"
+          )
+            return;
+
+          let rawHarga = row[5] ? String(row[5]).replace(/[^0-9]/g, "") : "0";
+          let hargaNum = parseInt(rawHarga, 10) || 0;
+
+          if (!groupedData[nama]) {
+            groupedData[nama] = {
+              originalKey: nama,
+              nama: nama,
+              variations: [],
+            };
+          }
+
+          groupedData[nama].variations.push({
+            satuan:
+              row[3] !== undefined && String(row[3]).trim() !== ""
+                ? String(row[3]).trim()
+                : "PCS",
+            isi:
+              row[4] !== undefined && String(row[4]).trim() !== ""
+                ? String(row[4]).trim()
+                : "-",
+            harga: hargaNum,
+          });
+        });
+
+        return Object.values(groupedData);
+      }
+
+      function applyOverridesAndRender() {
+        mergedProducts = rawProducts.map((prod) => {
+          const override = productOverrides[prod.originalKey];
+          if (override) {
+            return {
+              originalKey: prod.originalKey,
+              nama: override.nama,
+              variations: JSON.parse(JSON.stringify(override.variations)),
+              isEdited: true,
+            };
+          }
+          return {
+            originalKey: prod.originalKey,
+            nama: prod.nama,
+            variations: JSON.parse(JSON.stringify(prod.variations)),
+            isEdited: false,
+          };
+        });
+
+        renderCatalog();
+      }
+
+      // =========================================================================
+      // 3. KATALOG PRODUK MOBILE-FIRST & FILTER
+      // =========================================================================
+      function setupSearchListener() {
+        const searchInput = document.getElementById("search-input");
+        const clearBtn = document.getElementById("clear-search-btn");
+        let debounceTimer;
+
+        searchInput.addEventListener("input", () => {
+          clearBtn.classList.toggle("hidden", searchInput.value.length === 0);
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => {
+            renderCatalog();
+          }, 160);
+        });
+      }
+
+      function clearSearch() {
+        const searchInput = document.getElementById("search-input");
+        searchInput.value = "";
+        document.getElementById("clear-search-btn").classList.add("hidden");
+        renderCatalog();
+        searchInput.focus();
+      }
+
+      function setQuickFilter(mode) {
+        quickFilterMode = mode;
+        const chips = ["all", "multi", "edited"];
+        chips.forEach((c) => {
+          const el = document.getElementById(`filter-chip-${c}`);
+          if (!el) return;
+          if (c === mode) {
+            el.className =
+              "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white transition cursor-pointer shrink-0";
+          } else {
+            el.className =
+              "px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer shrink-0";
+          }
+        });
+        renderCatalog();
+      }
+
+      function getMainVariation(variations) {
+        if (!variations || variations.length === 0)
+          return { satuan: "PCS", isi: "-", harga: 0 };
+        let main = variations.find((v) => v.satuan.toLowerCase() === "pcs");
+        if (!main) {
+          const validPrices = variations.filter((v) => v.harga > 0);
+          main =
+            validPrices.length > 0
+              ? [...validPrices].sort((a, b) => a.harga - b.harga)[0]
+              : variations[0];
+        }
+        return main;
+      }
+
+      function renderCatalog() {
+        const query = document
+          .getElementById("search-input")
+          .value.trim()
+          .toLowerCase();
+        const sortMode = document.getElementById("sort-select").value;
+        const gridEl = document.getElementById("product-grid");
+        const emptyEl = document.getElementById("catalog-empty");
+        const infoText = document.getElementById("catalog-info-text");
+
+        let filtered = mergedProducts.filter((p) => {
+          if (quickFilterMode === "multi" && p.variations.length <= 1)
+            return false;
+          if (quickFilterMode === "edited" && !p.isEdited) return false;
+
+          if (!query) return true;
+          const matchName = p.nama.toLowerCase().includes(query);
+          const matchVar = p.variations.some(
+            (v) =>
+              v.satuan.toLowerCase().includes(query) ||
+              v.isi.toLowerCase().includes(query),
+          );
+          return matchName || matchVar;
+        });
+
+        filtered.sort((a, b) => {
+          if (sortMode === "name-asc") return a.nama.localeCompare(b.nama);
+          if (sortMode === "name-desc") return b.nama.localeCompare(a.nama);
+          const priceA = getMainVariation(a.variations).harga;
+          const priceB = getMainVariation(b.variations).harga;
+          if (sortMode === "price-asc") return priceA - priceB;
+          if (sortMode === "price-desc") return priceB - priceA;
+          return 0;
+        });
+
+        infoText.textContent = `${filtered.length} produk`;
+
+        if (filtered.length === 0) {
+          gridEl.classList.add("hidden");
+          emptyEl.classList.remove("hidden");
+          emptyEl.classList.add("flex");
+          return;
+        }
+
+        emptyEl.classList.add("hidden");
+        emptyEl.classList.remove("flex");
+        gridEl.classList.remove("hidden");
+
+        gridEl.innerHTML = filtered
+          .map((prod) => {
+            const mainVar = getMainVariation(prod.variations);
+            const safeKey = encodeURIComponent(prod.originalKey);
+            const isMulti = prod.variations.length > 1;
+            const uomListText = prod.variations
+              .map((v) => v.satuan.toUpperCase())
+              .join(", ");
+
+            return `
+          <div 
+            onclick="handleProductCardClick('${safeKey}')"
+            role="button"
+            tabindex="0"
+            class="group relative bg-white rounded-2xl border ${prod.isEdited ? "border-amber-300 ring-1 ring-amber-100" : "border-slate-200/90 hover:border-emerald-400"} p-3 sm:p-3.5 shadow-2xs hover:shadow-md active:scale-[0.98] transition-all flex flex-col justify-between cursor-pointer select-none"
+          >
+            <!-- Tombol Edit Kecil di Pojok Kanan Atas -->
+            <button 
+              type="button" 
+              onclick="event.stopPropagation(); openEditProductModal('${safeKey}');"
+              class="absolute top-2.5 right-2.5 p-1.5 text-slate-400 hover:text-indigo-600 bg-slate-50 hover:bg-indigo-50 rounded-lg transition z-10 cursor-pointer"
+              title="Edit Nama & Multi Harga Produk"
+            >
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+            </button>
+
+            <!-- Bagian Atas: Nama Produk & Badge UOM -->
+            <div class="pr-7">
+              <h3 class="font-bold text-slate-900 text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-emerald-800 transition" title="${escapeHtml(prod.nama)}">
+                ${escapeHtml(prod.nama)}
+              </h3>
+
+              <div class="mt-1.5 flex flex-wrap items-center gap-1">
+                ${
+                  isMulti
+                    ? `
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-1.5 py-0.5 rounded-md leading-tight">
+                    <i data-lucide="layers" class="w-2.5 h-2.5 shrink-0"></i>
+                    <span>${prod.variations.length} Satuan: ${escapeHtml(uomListText)}</span>
+                  </span>
+                `
+                    : `
+                  <span class="inline-block text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-md">
+                    Satuan: ${escapeHtml(mainVar.satuan)} ${mainVar.isi && mainVar.isi !== "-" ? `(${escapeHtml(mainVar.isi)})` : ""}
+                  </span>
+                `
+                }
+
+                ${
+                  prod.isEdited
+                    ? `
+                  <span class="inline-block text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">Diedit</span>
+                `
+                    : ""
+                }
+              </div>
+            </div>
+
+            <!-- Bagian Bawah: Harga Utama & Indikator Tap -->
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-end justify-between gap-1">
+              <div>
+                <div class="text-[10px] text-slate-400 font-medium leading-none mb-0.5">
+                  ${isMulti ? `Mulai (${escapeHtml(mainVar.satuan)})` : `Harga / ${escapeHtml(mainVar.satuan)}`}
+                </div>
+                <div class="font-extrabold text-sm sm:text-base text-emerald-600 leading-tight">
+                  ${formatIDR(mainVar.harga)}
+                </div>
+              </div>
+
+              <div class="w-7 h-7 rounded-xl ${isMulti ? "bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white" : "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white"} flex items-center justify-center transition shrink-0">
+                <i data-lucide="${isMulti ? "list-checks" : "plus"}" class="w-4 h-4"></i>
+              </div>
+            </div>
+          </div>
+        `;
+          })
+          .join("");
+
+        lucide.createIcons();
+      }
+
+      // =========================================================================
+      // 4. LOGIKA KLIK PRODUK & MODAL PILIHAN UOM (PCS / SLOP / DUS)
+      // =========================================================================
+      function handleProductCardClick(encodedKey) {
+        const originalKey = decodeURIComponent(encodedKey);
+        const product = mergedProducts.find(
+          (p) => p.originalKey === originalKey,
+        );
+        if (!product || !product.variations || product.variations.length === 0)
+          return;
+
+        // JIKA HANYA 1 VARIASI UOM -> Langsung masuk keranjang + toast singkat
+        if (product.variations.length === 1) {
+          const v = product.variations[0];
+          addItemToCart({
+            nama: product.nama,
+            satuan: v.satuan,
+            isi: v.isi,
+            harga: v.harga,
+            qty: 1,
+            deskripsi: "",
+          });
+          showToast(`+1 ${product.nama} (${v.satuan})`, "success");
+          return;
+        }
+
+        // JIKA LEBIH DARI 1 VARIASI UOM -> Buka Modal / Bottom Sheet Pilihan UOM
+        openUomPickerModal(product);
+      }
+
+      function openUomPickerModal(product) {
+        activeUomProduct = product;
+        // Default pilih variasi utama (prioritas 'pcs' atau harga terendah)
+        const mainVar = getMainVariation(product.variations);
+        const foundIdx = product.variations.findIndex(
+          (v) => v.satuan === mainVar.satuan && v.harga === mainVar.harga,
+        );
+        selectedUomIndex = foundIdx >= 0 ? foundIdx : 0;
+
+        document.getElementById("uom-modal-product-name").textContent =
+          product.nama;
+        document.getElementById("uom-modal-qty").value = 1;
+        document.getElementById("uom-modal-desc").value = "";
+
+        renderUomOptionsList();
+        openModal("modal-uom-picker");
+        lucide.createIcons();
+      }
+
+      function renderUomOptionsList() {
+        if (!activeUomProduct) return;
+        const listEl = document.getElementById("uom-options-list");
+
+        listEl.innerHTML = activeUomProduct.variations
+          .map((v, idx) => {
+            const isSelected = idx === selectedUomIndex;
+            return `
+          <div 
+            onclick="selectUomOption(${idx})"
+            ondblclick="selectUomOption(${idx}); confirmAddFromUomModal();"
+            role="button"
+            tabindex="0"
+            class="p-3.5 rounded-2xl border-2 transition-all flex items-center justify-between gap-3 cursor-pointer select-none ${
+              isSelected
+                ? "border-emerald-600 bg-emerald-50/70 shadow-xs"
+                : "border-slate-200 bg-white hover:border-slate-300"
+            }"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                isSelected
+                  ? "border-emerald-600 bg-emerald-600"
+                  : "border-slate-300"
+              }">
+                ${isSelected ? '<div class="w-2 h-2 rounded-full bg-white"></div>' : ""}
+              </div>
+              <div class="min-w-0">
+                <div class="font-extrabold text-sm text-slate-900 uppercase tracking-wide">${escapeHtml(v.satuan)}</div>
+                <div class="text-xs text-slate-500">Isi: <span class="font-semibold text-slate-700">${escapeHtml(v.isi)}</span></div>
+              </div>
+            </div>
+
+            <div class="text-right shrink-0">
+              <div class="font-extrabold text-base ${isSelected ? "text-emerald-700" : "text-slate-900"}">${formatIDR(v.harga)}</div>
+              <button 
+                type="button" 
+                onclick="event.stopPropagation(); quickAddUomDirect(${idx});"
+                class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
+              >
+                <span>+ Pilih Cepat</span>
+              </button>
+            </div>
+          </div>
+        `;
+          })
+          .join("");
+
+        updateUomModalSubmitButton();
+      }
+
+      function selectUomOption(idx) {
+        selectedUomIndex = idx;
+        renderUomOptionsList();
+      }
+
+      function adjustUomModalQty(delta) {
+        const input = document.getElementById("uom-modal-qty");
+        const current = parseInt(input.value, 10) || 1;
+        const next = Math.max(1, current + delta);
+        input.value = next;
+        updateUomModalSubmitButton();
+      }
+
+      function updateUomModalSubmitButton() {
+        if (!activeUomProduct) return;
+        const variation = activeUomProduct.variations[selectedUomIndex];
+        const qty =
+          parseInt(document.getElementById("uom-modal-qty").value, 10) || 1;
+        const subtotal = (variation ? variation.harga : 0) * qty;
+        const labelEl = document.getElementById("uom-modal-submit-label");
+        if (labelEl && variation) {
+          labelEl.textContent = `Tambah (${qty} ${variation.satuan}) • ${formatIDR(subtotal)}`;
+        }
+      }
+
+      // Klik "+ Pilih Cepat" pada salah satu kartu UOM di modal
+      function quickAddUomDirect(idx) {
+        if (!activeUomProduct || !activeUomProduct.variations[idx]) return;
+        const v = activeUomProduct.variations[idx];
+        const qty =
+          parseInt(document.getElementById("uom-modal-qty").value, 10) || 1;
+        const deskripsi = document
+          .getElementById("uom-modal-desc")
+          .value.trim();
+
+        addItemToCart({
+          nama: activeUomProduct.nama,
+          satuan: v.satuan,
+          isi: v.isi,
+          harga: v.harga,
+          qty,
+          deskripsi,
+        });
+
+        closeModal("modal-uom-picker");
+        showToast(`+${qty} ${activeUomProduct.nama} (${v.satuan})`, "success");
+      }
+
+      // Klik tombol utama "Tambah ke Keranjang" di bawah modal UOM
+      function confirmAddFromUomModal() {
+        if (!activeUomProduct) return;
+        quickAddUomDirect(selectedUomIndex);
+      }
+
+      // =========================================================================
+      // 5. EDIT PRODUK CLIENT-SIDE (LOCAL STORAGE OVERRIDE)
+      // =========================================================================
+      function openEditProductModal(encodedKey) {
+        const originalKey = decodeURIComponent(encodedKey);
+        const product = mergedProducts.find(
+          (p) => p.originalKey === originalKey,
+        );
+        if (!product) return;
+
+        document.getElementById("edit-prod-original-key").value = originalKey;
+        document.getElementById("edit-prod-name").value = product.nama;
+
+        const listEl = document.getElementById("edit-variations-list");
+        listEl.innerHTML = "";
+
+        product.variations.forEach((v) => {
+          addEditVariationRow(v.satuan, v.isi, v.harga);
+        });
+
+        openModal("modal-edit-product");
+        lucide.createIcons();
+      }
+
+      function addEditVariationRow(satuan = "PCS", isi = "1", harga = 0) {
+        const listEl = document.getElementById("edit-variations-list");
+        const row = document.createElement("div");
+        row.className =
+          "edit-var-row grid grid-cols-12 gap-2 items-center bg-slate-50 p-2.5 rounded-xl border border-slate-200";
+        row.innerHTML = `
+        <div class="col-span-4">
+          <label class="text-[10px] font-semibold text-slate-500 block">Satuan (UOM)</label>
+          <input type="text" class="var-satuan w-full px-2 py-1.5 text-xs font-bold uppercase bg-white border border-slate-300 rounded-lg" value="${escapeHtml(satuan)}" placeholder="PCS/SLOP/DUS" required />
+        </div>
+        <div class="col-span-3">
+          <label class="text-[10px] font-semibold text-slate-500 block">Isi</label>
+          <input type="text" class="var-isi w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-lg" value="${escapeHtml(isi)}" placeholder="10 bks" />
+        </div>
+        <div class="col-span-4">
+          <label class="text-[10px] font-semibold text-slate-500 block">Harga (Rp)</label>
+          <input type="number" class="var-harga w-full px-2 py-1.5 text-xs font-extrabold bg-white border border-slate-300 rounded-lg" value="${harga}" min="0" required />
+        </div>
+        <div class="col-span-1 flex justify-end pt-3.5">
+          <button type="button" onclick="removeEditVariationRow(this)" class="text-rose-500 hover:text-rose-700 p-1 cursor-pointer" title="Hapus satuan">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `;
+        listEl.appendChild(row);
+        lucide.createIcons();
+      }
+
+      function removeEditVariationRow(btn) {
+        const rows = document.querySelectorAll(".edit-var-row");
+        if (rows.length <= 1) {
+          showToast("Minimal harus memiliki 1 satuan harga", "warning");
+          return;
+        }
+        btn.closest(".edit-var-row").remove();
+      }
+
+      function saveProductEdit() {
+        const originalKey = document.getElementById(
+          "edit-prod-original-key",
+        ).value;
+        const newName = document.getElementById("edit-prod-name").value.trim();
+        if (!newName) {
+          showToast("Nama barang tidak boleh kosong", "error");
+          return;
+        }
+
+        const rows = document.querySelectorAll(".edit-var-row");
+        const newVariations = [];
+
+        rows.forEach((r) => {
+          const satuan = r.querySelector(".var-satuan").value.trim() || "PCS";
+          const isi = r.querySelector(".var-isi").value.trim() || "-";
+          const harga = parseInt(r.querySelector(".var-harga").value, 10) || 0;
+          newVariations.push({ satuan, isi, harga });
+        });
+
+        productOverrides[originalKey] = {
+          nama: newName,
+          variations: newVariations,
+        };
+
+        saveOverridesToStorage();
+        applyOverridesAndRender();
+        closeModal("modal-edit-product");
+        showToast("Perubahan produk tersimpan secara lokal", "success");
+      }
+
+      function openResetConfirmModal() {
+        openModal("modal-reset-confirm");
+      }
+
+      function confirmResetLocalOverrides() {
+        productOverrides = {};
+        localStorage.removeItem(STORAGE_KEYS.OVERRIDES);
+        updateResetOverrideButtonVisibility();
+        applyOverridesAndRender();
+        closeModal("modal-reset-confirm");
+        showToast("Data produk dikembalikan ke asli spreadsheet", "info");
+      }
+
+      // =========================================================================
+      // 6. KERANJANG BELANJA & EDIT ITEM TRANSAKSI
+      // =========================================================================
+      function addItemToCart({
+        nama,
+        satuan,
+        isi,
+        harga,
+        qty = 1,
+        deskripsi = "",
+      }) {
+        const existingIndex = cart.findIndex(
+          (item) =>
+            item.nama === nama &&
+            item.satuan.toLowerCase() === satuan.toLowerCase() &&
+            item.harga === harga &&
+            (item.deskripsi || "").trim() === deskripsi.trim(),
+        );
+
+        if (existingIndex > -1) {
+          cart[existingIndex].qty += qty;
+        } else {
+          cart.push({
+            id:
+              "item_" +
+              Date.now() +
+              "_" +
+              Math.random().toString(36).substring(2, 6),
+            nama,
+            satuan,
+            isi: isi || "-",
+            harga,
+            qty,
+            deskripsi,
+          });
+        }
+
+        saveCartToStorage();
+        renderCart();
+      }
+
+      function openCustomItemModal() {
+        document.getElementById("custom-item-name").value = "";
+        document.getElementById("custom-item-unit").value = "PCS";
+        document.getElementById("custom-item-qty").value = "1";
+        document.getElementById("custom-item-price").value = "";
+        document.getElementById("custom-item-desc").value = "";
+        openModal("modal-custom-item");
+        setTimeout(
+          () => document.getElementById("custom-item-name").focus(),
+          120,
+        );
+      }
+
+      function submitCustomItem(e) {
+        e.preventDefault();
+        const nama = document.getElementById("custom-item-name").value.trim();
+        const satuan =
+          document.getElementById("custom-item-unit").value.trim() || "PCS";
+        const qty =
+          parseInt(document.getElementById("custom-item-qty").value, 10) || 1;
+        const harga =
+          parseInt(document.getElementById("custom-item-price").value, 10) || 0;
+        const deskripsi = document
+          .getElementById("custom-item-desc")
+          .value.trim();
+
+        if (!nama) return;
+
+        addItemToCart({ nama, satuan, isi: "-", harga, qty, deskripsi });
+        closeModal("modal-custom-item");
+        showToast(`Item "${nama}" ditambahkan`, "success");
+      }
+
+      function updateCartItemField(id, field, value) {
+        const item = cart.find((i) => i.id === id);
+        if (!item) return;
+
+        if (field === "qty") {
+          const parsedQty = parseInt(value, 10);
+          if (isNaN(parsedQty) || parsedQty <= 0) {
+            removeCartItem(id);
+            return;
+          }
+          item.qty = parsedQty;
+          saveCartToStorage();
+          renderCart();
+        } else if (field === "harga") {
+          const cleaned = String(value).replace(/[^0-9]/g, "");
+          item.harga = parseInt(cleaned, 10) || 0;
+          const subtotalEl = document.getElementById(`row-subtotal-${id}`);
+          if (subtotalEl)
+            subtotalEl.textContent = formatIDR(item.harga * item.qty);
+          saveCartToStorage();
+          recalculateTotals();
+        } else if (field === "nama") {
+          item.nama = value;
+          saveCartToStorage();
+        } else if (field === "deskripsi") {
+          item.deskripsi = value;
+          saveCartToStorage();
+        }
+      }
+
+      function changeCartQty(id, delta) {
+        const item = cart.find((i) => i.id === id);
+        if (!item) return;
+        const nextQty = item.qty + delta;
+        if (nextQty <= 0) {
+          removeCartItem(id);
+        } else {
+          item.qty = nextQty;
+          saveCartToStorage();
+          renderCart();
+        }
+      }
+
+      function removeCartItem(id) {
+        cart = cart.filter((i) => i.id !== id);
+        saveCartToStorage();
+        renderCart();
+      }
+
+      function clearCart() {
+        if (cart.length === 0) return;
+        cart = [];
+        document.getElementById("discount-value").value = 0;
+        document.getElementById("cash-input").value = "";
+        document.getElementById("customer-name-input").value = "";
+        saveCartToStorage();
+        renderCart();
+        showToast("Keranjang dikosongkan", "info");
+      }
+
+      function renderCart() {
+        const emptyState = document.getElementById("cart-empty-state");
+        const listEl = document.getElementById("cart-list");
+        const countBadge = document.getElementById("cart-item-count");
+        const mobileBarBadge = document.getElementById("mobile-bar-badge");
+
+        const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+        countBadge.textContent = totalQty;
+        mobileBarBadge.textContent = totalQty;
+
+        if (cart.length === 0) {
+          emptyState.classList.remove("hidden");
+          listEl.classList.add("hidden");
+          listEl.innerHTML = "";
+          recalculateTotals();
+          return;
+        }
+
+        emptyState.classList.add("hidden");
+        listEl.classList.remove("hidden");
+
+        listEl.innerHTML = cart
+          .map((item, idx) => {
+            const lineTotal = item.harga * item.qty;
+            return `
+          <div class="bg-white p-3 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2 transition hover:border-slate-300">
+            <!-- Baris 1: Editable Nama Barang & Tombol Hapus -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1">
+                  <span class="text-[11px] font-bold text-slate-400">#${idx + 1}</span>
+                  <input 
+                    type="text" 
+                    value="${escapeHtml(item.nama)}" 
+                    oninput="updateCartItemField('${item.id}', 'nama', this.value)"
+                    class="w-full font-bold text-xs sm:text-sm text-slate-900 bg-transparent hover:bg-slate-50 focus:bg-emerald-50/60 px-1.5 py-0.5 rounded-lg border border-transparent focus:border-emerald-400 focus:outline-none transition"
+                    title="Edit nama barang di nota"
+                  />
+                </div>
+                <div class="pl-5 text-[11px] text-slate-500">
+                  Satuan: <span class="font-bold uppercase text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">${escapeHtml(item.satuan)}</span>
+                </div>
+              </div>
+              <button type="button" onclick="removeCartItem('${item.id}')" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition cursor-pointer" title="Hapus item">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Baris 2: Editable Harga Satuan, Stepper Qty & Subtotal -->
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <div class="flex items-center bg-slate-50 border border-slate-200 rounded-xl px-2 py-1 focus-within:border-emerald-500 focus-within:bg-white">
+                <span class="text-[11px] font-semibold text-slate-400 mr-1">Rp</span>
+                <input 
+                  type="number" 
+                  value="${item.harga}" 
+                  min="0"
+                  oninput="updateCartItemField('${item.id}', 'harga', this.value)"
+                  class="w-20 sm:w-24 text-xs font-extrabold text-slate-800 bg-transparent focus:outline-none"
+                  title="Edit harga satuan"
+                />
+              </div>
+
+              <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 overflow-hidden">
+                <button type="button" onclick="changeCartQty('${item.id}', -1)" class="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-200 font-extrabold text-xs cursor-pointer">-</button>
+                <input 
+                  type="number" 
+                  value="${item.qty}" 
+                  min="1"
+                  onchange="updateCartItemField('${item.id}', 'qty', this.value)"
+                  class="w-9 text-center text-xs font-extrabold bg-white py-1 text-slate-900 focus:outline-none"
+                />
+                <button type="button" onclick="changeCartQty('${item.id}', 1)" class="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-200 font-extrabold text-xs cursor-pointer">+</button>
+              </div>
+
+              <div id="row-subtotal-${item.id}" class="text-right font-extrabold text-xs sm:text-sm text-emerald-700 min-w-[76px]">
+                ${formatIDR(lineTotal)}
+              </div>
+            </div>
+
+            <!-- Baris 3: Deskripsi / Catatan Item (Tercetak di Struk) -->
+            <div>
+              <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1.5 focus-within:border-indigo-400 focus-within:bg-white">
+                <i data-lucide="message-square-plus" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                <input 
+                  type="text" 
+                  value="${escapeHtml(item.deskripsi)}" 
+                  oninput="updateCartItemField('${item.id}', 'deskripsi', this.value)"
+                  placeholder="Tambah catatan/deskripsi item (cetak di struk)..."
+                  class="w-full text-[11px] text-slate-700 placeholder-slate-400 bg-transparent focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+        `;
+          })
+          .join("");
+
+        recalculateTotals();
+        lucide.createIcons();
+      }
+
+      // =========================================================================
+      // 7. KALKULASI PEMBAYARAN, DISKON, TUNAI & KEMBALIAN
+      // =========================================================================
+      function getTotalsData() {
+        const subtotal = cart.reduce(
+          (sum, item) => sum + item.harga * item.qty,
+          0,
+        );
+        const discRaw =
+          parseFloat(document.getElementById("discount-value").value) || 0;
+        const discountAmount = Math.min(
+          Math.max(Math.round(discRaw), 0),
+          subtotal,
+        );
+
+        const grandTotal = Math.max(subtotal - discountAmount, 0);
+        const cashRaw = document
+          .getElementById("cash-input")
+          .value.replace(/[^0-9]/g, "");
+        const cashPaid = parseInt(cashRaw, 10) || 0;
+        const change = cashPaid - grandTotal;
+
+        return { subtotal, discountAmount, grandTotal, cashPaid, change };
+      }
+
+      function recalculateTotals() {
+        const { subtotal, grandTotal, cashPaid, change } = getTotalsData();
+
+        document.getElementById("summary-subtotal").textContent =
+          formatIDR(subtotal);
+        document.getElementById("summary-total").textContent =
+          formatIDR(grandTotal);
+        document.getElementById("mobile-bar-total").textContent =
+          formatIDR(grandTotal);
+
+        const changeEl = document.getElementById("summary-change");
+        if (cashPaid === 0 && grandTotal > 0) {
+          changeEl.textContent = "Rp 0";
+          changeEl.className = "font-extrabold text-sm text-slate-500";
+        } else if (change < 0) {
+          changeEl.textContent = `Kurang ${formatIDR(Math.abs(change))}`;
+          changeEl.className = "font-extrabold text-sm text-rose-600";
+        } else {
+          changeEl.textContent = formatIDR(change);
+          changeEl.className = "font-extrabold text-sm text-emerald-600";
+        }
+      }
+
+      function handleCashInput(input) {
+        const digits = input.value.replace(/[^0-9]/g, "");
+        input.value = digits
+          ? parseInt(digits, 10).toLocaleString("id-ID")
+          : "";
+        recalculateTotals();
+      }
+
+      function setExactCash() {
+        const { grandTotal } = getTotalsData();
+        const input = document.getElementById("cash-input");
+        input.value = grandTotal > 0 ? grandTotal.toLocaleString("id-ID") : "";
+        recalculateTotals();
+      }
+
+      function setCashAmount(amount) {
+        const input = document.getElementById("cash-input");
+        input.value = amount.toLocaleString("id-ID");
+        recalculateTotals();
+      }
+
+      // =========================================================================
+      // 8. PENGATURAN TOKO & STRUK THERMAL (58mm / 80mm)
+      // =========================================================================
+      function updateStoreHeaderUI() {
+        document.getElementById("header-store-name").textContent =
+          storeSettings.name || "TOKO KASIR";
+        document.getElementById("header-paper-badge").textContent =
+          storeSettings.paperSize || "58mm";
+      }
+
+      function updateTrxNumberDisplay() {
+        const formatted = `#TRX-${String(trxCounter).padStart(4, "0")}`;
+        document.getElementById("receipt-no-display").textContent = formatted;
+        return formatted;
+      }
+
+      function openSettingsModal() {
+        document.getElementById("set-store-name").value = storeSettings.name;
+        document.getElementById("set-store-address").value =
+          storeSettings.address;
+        document.getElementById("set-store-phone").value = storeSettings.phone;
+        document.getElementById("set-cashier-name").value =
+          storeSettings.cashier;
+        document.getElementById("set-store-footer").value =
+          storeSettings.footer;
+
+        const radios = document.querySelectorAll('input[name="paperSize"]');
+        radios.forEach((r) => {
+          r.checked = r.value === storeSettings.paperSize;
+        });
+
+        openModal("modal-settings");
+      }
+
+      function saveStoreSettings(e) {
+        e.preventDefault();
+        const selectedPaper =
+          document.querySelector('input[name="paperSize"]:checked')?.value ||
+          "58mm";
+
+        storeSettings = {
+          name:
+            document.getElementById("set-store-name").value.trim() ||
+            "TOKO KASIR",
+          address: document.getElementById("set-store-address").value.trim(),
+          phone: document.getElementById("set-store-phone").value.trim(),
+          cashier:
+            document.getElementById("set-cashier-name").value.trim() || "Kasir",
+          paperSize: selectedPaper,
+          footer:
+            "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======",
+        };
+
+        localStorage.setItem(
+          STORAGE_KEYS.SETTINGS,
+          JSON.stringify(storeSettings),
+        );
+        updateStoreHeaderUI();
+        closeModal("modal-settings");
+        showToast(
+          `Pengaturan disimpan (${storeSettings.paperSize})`,
+          "success",
+        );
+      }
+
+      function getJakartaDateTimeStrings() {
+        const now = new Date();
+        try {
+          const dateStr = now.toLocaleDateString("id-ID", {
+            timeZone: "Asia/Jakarta",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          });
+          const timeStr = now.toLocaleTimeString("id-ID", {
+            timeZone: "Asia/Jakarta",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          });
+          return { dateStr, timeStr: `${timeStr} WIB` };
+        } catch (e) {
+          return {
+            dateStr: now.toLocaleDateString("id-ID"),
+            timeStr: now.toLocaleTimeString("id-ID", {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          };
+        }
+      }
+
+      function buildReceiptHTML(paperSize) {
+        const { subtotal, discountAmount, grandTotal, cashPaid, change } =
+          getTotalsData();
+        const customerName = document
+          .getElementById("customer-name-input")
+          .value.trim();
+        const trxNo = updateTrxNumberDisplay();
+        const { dateStr, timeStr } = getJakartaDateTimeStrings();
+
+        const sizeClass =
+          paperSize === "80mm" ? "receipt-80mm" : "receipt-58mm";
+        const effectiveCash = cashPaid > 0 ? cashPaid : grandTotal;
+        const effectiveChange = cashPaid > 0 ? Math.max(change, 0) : 0;
+
+        const itemsHtml = cart
+          .map((item) => {
+            const rowTotal = item.harga * item.qty;
+            const descHtml =
+              item.deskripsi && item.deskripsi.trim() !== ""
+                ? `<div style="font-size: 0.9em; font-style: italic; margin-top: 1px; padding-left: 4px;">* ${escapeHtml(item.deskripsi.trim())}</div>`
+                : "";
+
+            return `
+          <div style="margin-bottom: 5px;">
+            <div style="font-weight: 700; word-break: break-word;">${escapeHtml(item.nama)}</div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+              <span>${item.qty} ${escapeHtml(item.satuan)} x ${formatNumber(item.harga)}</span>
+              <span style="font-weight: 600;">${formatNumber(rowTotal)}</span>
+            </div>
+            ${descHtml}
+          </div>
+        `;
+          })
+          .join("");
+
+        return `
+        <div id="printable-receipt" class="receipt-paper ${sizeClass}">
+          <!-- Header Toko -->
+          <div style="text-align: center; margin-bottom: 6px;">
+            <div style="font-weight: 700; font-size: 1.2em; text-transform: uppercase;">${escapeHtml(storeSettings.name)}</div>
+            ${storeSettings.address ? `<div style="margin-top: 2px;">${escapeHtml(storeSettings.address)}</div>` : ""}
+            ${storeSettings.phone ? `<div>Telp: ${escapeHtml(storeSettings.phone)}</div>` : ""}
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <!-- Info Nota -->
+          <div style="font-size: 0.9em;">
+            <div style="display: flex; justify-content: space-between;">
+              <span>No: ${trxNo}</span>
+              <span>${dateStr} ${timeStr}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>Kasir: ${escapeHtml(storeSettings.cashier)}</span>
+              ${customerName ? `<span>Plg: ${escapeHtml(customerName)}</span>` : ""}
+            </div>
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <!-- Daftar Item -->
+          <div>
+            ${itemsHtml}
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <!-- Ringkasan -->
+          <div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>Subtotal</span>
+              <span>${formatIDR(subtotal)}</span>
+            </div>
+            ${
+              discountAmount > 0
+                ? `
+              <div style="display: flex; justify-content: space-between;">
+                <span>Diskon</span>
+                <span>-${formatIDR(discountAmount)}</span>
+              </div>
+            `
+                : ""
+            }
+            <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.15em; margin-top: 3px; padding-top: 3px; border-top: 1px dashed #000;">
+              <span>TOTAL</span>
+              <span>${formatIDR(grandTotal)}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-top: 3px;">
+              <span>Tunai</span>
+              <span>${formatIDR(effectiveCash)}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-weight: 700;">
+              <span>Kembali</span>
+              <span>${formatIDR(effectiveChange)}</span>
+            </div>
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <!-- Footer -->
+          <div style="text-align: center; margin-top: 6px; font-size: 0.92em;">
+            <div style="white-space: pre-line; font-weight: 700;">${escapeHtml(storeSettings.footer)}</div>
+          </div>
+        </div>
+      `;
+      }
+
+      function openReceiptPreviewModal() {
+        if (cart.length === 0) {
+          showToast("Keranjang masih kosong!", "warning");
+          return;
+        }
+
+        const { grandTotal, cashPaid } = getTotalsData();
+        if (cashPaid > 0 && cashPaid < grandTotal) {
+          showToast("Uang tunai kurang dari Total Bayar!", "error");
+          return;
+        }
+
+        updatePreviewPaperButtons();
+        document.getElementById("receipt-preview-container").innerHTML =
+          buildReceiptHTML(storeSettings.paperSize);
+        openModal("modal-receipt-preview");
+        lucide.createIcons();
+      }
+
+      function changePaperSizeQuick(size) {
+        storeSettings.paperSize = size;
+        localStorage.setItem(
+          STORAGE_KEYS.SETTINGS,
+          JSON.stringify(storeSettings),
+        );
+        updateStoreHeaderUI();
+        updatePreviewPaperButtons();
+        document.getElementById("receipt-preview-container").innerHTML =
+          buildReceiptHTML(size);
+      }
+
+      function updatePreviewPaperButtons() {
+        const btn58 = document.getElementById("preview-btn-58");
+        const btn80 = document.getElementById("preview-btn-80");
+
+        if (storeSettings.paperSize === "58mm") {
+          btn58.className =
+            "px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs transition cursor-pointer";
+          btn80.className =
+            "px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+        } else {
+          btn80.className =
+            "px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs transition cursor-pointer";
+          btn58.className =
+            "px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+        }
+      }
+
+      // Web Bluetooth ESC/POS: hanya untuk printer BLE GATT, bukan Bluetooth Classic/SPP.
+      let blePrinterDevice = null;
+      let blePrinterCharacteristic = null;
+
+      async function connectBlePrinter() {
+        if (!navigator.bluetooth) {
+          showToast(
+            "Web Bluetooth tidak tersedia. Buka melalui Chrome Android dan HTTPS.",
+            "error",
+          );
+          return;
+        }
+        try {
+          // UUID service yang sering dipakai printer BLE. Tiap vendor dapat memakai UUID berbeda.
+          const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: [0x18f0, 0xff00, 0xffe0, 0x180f, 0x1800, 0x1801],
+          });
+          blePrinterDevice = device;
+          device.addEventListener("gattserverdisconnected", () => {
+            blePrinterCharacteristic = null;
+            const label = document.getElementById("ble-connect-label");
+            if (label) label.textContent = "Hubungkan BLE";
+            showToast("Printer Bluetooth terputus.", "warning");
+          });
+          const server = await device.gatt.connect();
+          let writable = [];
+          const services = await server.getPrimaryServices();
+          for (const service of services) {
+            const chars = await service.getCharacteristics();
+            for (const ch of chars) {
+              if (ch.properties.write || ch.properties.writeWithoutResponse)
+                writable.push(ch);
+            }
+          }
+          if (!writable.length) {
+            throw new Error(
+              "Karakteristik GATT yang bisa ditulis tidak ditemukan. UUID printer mungkin belum masuk daftar layanan yang diizinkan.",
+            );
+          }
+          // Banyak printer memiliki satu karakteristik write. Jika lebih dari satu, pilih yang pertama.
+          blePrinterCharacteristic = writable[0];
+          const label = document.getElementById("ble-connect-label");
+          if (label)
+            label.textContent = "Terhubung: " + (device.name || "Printer BLE");
+          showToast("Printer BLE berhasil terhubung.", "success");
+        } catch (error) {
+          console.error("BLE printer connect error", error);
+          showToast(
+            error.message || "Gagal menghubungkan printer BLE.",
+            "error",
+          );
+        }
+      }
+
+      function receiptTextForEscPos() {
+        const { subtotal, discountAmount, grandTotal, cashPaid, change } =
+          getTotalsData();
+        const width = storeSettings.paperSize === "80mm" ? 48 : 32;
+        const center = (text) => {
+          const t = String(text || "")
+            .toUpperCase()
+            .slice(0, width);
+          return (
+            " ".repeat(Math.max(0, Math.floor((width - t.length) / 2))) + t
+          );
+        };
+        const wrap = (text, limit = width) => {
+          const words = String(text || "")
+            .toUpperCase()
+            .split(/\s+/);
+          const lines = [];
+          let line = "";
+          for (const word of words) {
+            if (!word) continue;
+            if (word.length > limit) {
+              if (line) (lines.push(line), (line = ""));
+              for (let i = 0; i < word.length; i += limit)
+                lines.push(word.slice(i, i + limit));
+            } else if (!line) line = word;
+            else if ((line + " " + word).length <= limit) line += " " + word;
+            else {
+              lines.push(line);
+              line = word;
+            }
+          }
+          if (line) lines.push(line);
+          return lines;
+        };
+        const rule = "-".repeat(width);
+        const align = (label, value) => {
+          label = String(label).toUpperCase();
+          value = String(value).toUpperCase();
+          const space = Math.max(1, width - label.length - value.length);
+          if (label.length + value.length + space <= width)
+            return label + " ".repeat(space) + value;
+          return [...wrap(label), ...wrap(value)].join("\n");
+        };
+        const lines = [
+          center(storeSettings.name),
+          ...wrap(storeSettings.address),
+          ...(storeSettings.phone
+            ? [center("TELP: " + storeSettings.phone)]
+            : []),
+          rule,
+          ...wrap("NO: " + updateTrxNumberDisplay()),
+          ...wrap(
+            getJakartaDateTimeStrings().dateStr +
+              " " +
+              getJakartaDateTimeStrings().timeStr,
+          ),
+          ...wrap("KASIR: " + storeSettings.cashier),
+          ...(document.getElementById("customer-name-input").value.trim()
+            ? wrap(
+                "PLG: " +
+                  document.getElementById("customer-name-input").value.trim(),
+              )
+            : []),
+          rule,
+        ];
+        cart.forEach((item) => {
+          lines.push(...wrap(item.nama));
+          lines.push(
+            align(
+              `${item.qty} ${item.satuan} X ${formatNumber(item.harga)}`,
+              formatNumber(item.harga * item.qty),
+            ),
+          );
+          if (item.deskripsi) lines.push(...wrap("* " + item.deskripsi));
+        });
+        lines.push(rule, align("SUBTOTAL", formatIDR(subtotal)));
+        if (discountAmount > 0)
+          lines.push(align("DISKON", "-" + formatIDR(discountAmount)));
+        lines.push(
+          align("TOTAL", formatIDR(grandTotal)),
+          align("TUNAI", formatIDR(cashPaid > 0 ? cashPaid : grandTotal)),
+          align("KEMBALI", formatIDR(cashPaid > 0 ? Math.max(change, 0) : 0)),
+          rule,
+          ...wrap("BARANG YANG SUDAH DIBELI TIDAK DAPAT DIKEMBALIKAN"),
+          center("====== TERIMAKASIH ======"),
+          "",
+          "",
+          "",
+        );
+        return lines.join("\n").toUpperCase();
+      }
+
+      async function writeBleBytes(bytes) {
+        // Chunk kecil menjaga kompatibilitas dengan MTU printer BLE yang rendah.
+        for (let offset = 0; offset < bytes.length; offset += 20) {
+          const chunk = bytes.slice(offset, offset + 20);
+          if (
+            blePrinterCharacteristic.properties.writeWithoutResponse &&
+            blePrinterCharacteristic.writeValueWithoutResponse
+          ) {
+            await blePrinterCharacteristic.writeValueWithoutResponse(chunk);
+          } else {
+            await blePrinterCharacteristic.writeValue(chunk);
+          }
+          await new Promise((resolve) => setTimeout(resolve, 15));
+        }
+      }
+
+      async function printBluetoothReceipt() {
+        if (!blePrinterCharacteristic) {
+          showToast("Hubungkan printer BLE terlebih dahulu.", "warning");
+          return;
+        }
+        if (!cart.length) {
+          showToast("Keranjang masih kosong!", "warning");
+          return;
+        }
+        const { grandTotal, cashPaid } = getTotalsData();
+        if (cashPaid > 0 && cashPaid < grandTotal) {
+          showToast("Uang tunai kurang dari Total Bayar!", "error");
+          return;
+        }
+        try {
+          saveCompletedTransaction();
+          // ESC @ initialize; ESC a 1 center / ESC a 0 left; GS V 0 cut (jika printer mendukung cutter).
+          const encoder = new TextEncoder();
+          const text = receiptTextForEscPos();
+          await writeBleBytes(new Uint8Array([0x1b, 0x40, 0x1b, 0x61, 0x00]));
+          await writeBleBytes(encoder.encode(text + "\n"));
+          await writeBleBytes(
+            new Uint8Array([0x1b, 0x61, 0x00, 0x1d, 0x56, 0x00]),
+          );
+          showToast("Perintah struk terkirim ke printer BLE.", "success");
+        } catch (error) {
+          console.error("BLE print error", error);
+          showToast(
+            error.message || "Gagal mengirim struk ke printer.",
+            "error",
+          );
+        }
+      }
+
+      // Riwayat transaksi lokal: maksimal 100 nota dan umur data 90 hari.
+      function saveCompletedTransaction() {
+        if (!cart.length) return;
+        try {
+          const history = JSON.parse(
+            localStorage.getItem(STORAGE_KEYS.HISTORY) || "[]",
+          );
+          const { subtotal, discountAmount, grandTotal, cashPaid, change } =
+            getTotalsData();
+          const trxNo = updateTrxNumberDisplay();
+          const { dateStr, timeStr } = getJakartaDateTimeStrings();
+          const record = {
+            id: `${trxNo}-${Date.now()}`,
+            trxNo,
+            createdAt: new Date().toISOString(),
+            dateStr,
+            timeStr,
+            customerName: document
+              .getElementById("customer-name-input")
+              .value.trim(),
+            cashier: storeSettings.cashier,
+            storeName: storeSettings.name,
+            address: storeSettings.address,
+            phone: storeSettings.phone,
+            paperSize: storeSettings.paperSize,
+            footer:
+              "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======",
+            items: cart.map((item) => ({ ...item })),
+            subtotal,
+            discountAmount,
+            grandTotal,
+            cashPaid: cashPaid > 0 ? cashPaid : grandTotal,
+            change: cashPaid > 0 ? Math.max(change, 0) : 0,
+          };
+          const existing = history.findIndex((item) => item.trxNo === trxNo);
+          if (existing >= 0)
+            history[existing] = {
+              ...history[existing],
+              ...record,
+              id: history[existing].id,
+            };
+          else history.unshift(record);
+          const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
+          const cleaned = history
+            .filter((item) => Date.parse(item.createdAt) >= cutoff)
+            .slice(0, 100);
+          localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(cleaned));
+        } catch (e) {
+          console.warn("Gagal menyimpan riwayat transaksi:", e);
+          showToast(
+            "Riwayat tidak dapat disimpan. Storage browser mungkin penuh.",
+            "warning",
+          );
+        }
+      }
+
+      function triggerThermalPrint() {
+        saveCompletedTransaction();
+        const receiptHtml = buildReceiptHTML(storeSettings.paperSize);
+        document.getElementById("print-section").innerHTML = receiptHtml;
+
+        setTimeout(() => {
+          window.print();
+        }, 120);
+      }
+
+      function directPrintThermal() {
+        if (cart.length === 0) {
+          showToast("Keranjang masih kosong!", "warning");
+          return;
+        }
+        const { grandTotal, cashPaid } = getTotalsData();
+        if (cashPaid > 0 && cashPaid < grandTotal) {
+          showToast("Uang tunai kurang dari Total Bayar!", "error");
+          return;
+        }
+        triggerThermalPrint();
+      }
+
+      function startNewTransaction() {
+        saveCompletedTransaction();
+        trxCounter += 1;
+        localStorage.setItem(STORAGE_KEYS.TRX_COUNTER, String(trxCounter));
+        updateTrxNumberDisplay();
+
+        cart = [];
+        document.getElementById("discount-value").value = 0;
+        document.getElementById("cash-input").value = "";
+        document.getElementById("customer-name-input").value = "";
+        saveCartToStorage();
+        renderCart();
+        closeModal("modal-receipt-preview");
+        closeMobileCartDrawer();
+        showToast("Siap untuk transaksi baru!", "success");
+      }
+
+      // =========================================================================
+      // 9. MOBILE BOTTOM SHEET DRAWER, MODAL & UTILITAS
+      // =========================================================================
+      function openMobileCartDrawer() {
+        const drawer = document.getElementById("panel-cart");
+        const backdrop = document.getElementById("mobile-cart-backdrop");
+        backdrop.classList.remove("hidden");
+        drawer.classList.remove("translate-y-full");
+      }
+
+      function closeMobileCartDrawer() {
+        const drawer = document.getElementById("panel-cart");
+        const backdrop = document.getElementById("mobile-cart-backdrop");
+        backdrop.classList.add("hidden");
+        drawer.classList.add("translate-y-full");
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove("hidden");
+        el.classList.add("flex");
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add("hidden");
+        el.classList.remove("flex");
+      }
+
+      function formatIDR(num) {
+        const n = Number(num) || 0;
+        return "Rp " + n.toLocaleString("id-ID");
+      }
+
+      function formatNumber(num) {
+        const n = Number(num) || 0;
+        return n.toLocaleString("id-ID");
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return "";
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function showToast(message, type = "info") {
+        const container = document.getElementById("toast-container");
+        const toast = document.createElement("div");
+
+        const styles = {
+          success: "bg-slate-900 text-white border border-emerald-500/40",
+          error: "bg-rose-600 text-white",
+          warning: "bg-amber-500 text-white",
+          info: "bg-slate-800 text-white",
+        };
+
+        toast.className = `${styles[type] || styles.info} px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2 transition-all duration-300 transform translate-y-0 opacity-100`;
+        toast.textContent = message;
+
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.classList.add("opacity-0", "-translate-y-2");
+          setTimeout(() => toast.remove(), 300);
+        }, 2200);
+      }
+    </script>
+  </body>
+</html>

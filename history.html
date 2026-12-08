@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Riwayat Transaksi — RITA FROZEN</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f1f5f9;
+        color: #0f172a;
+        font:
+          14px system-ui,
+          -apple-system,
+          Segoe UI,
+          sans-serif;
+      }
+      header {
+        background: #fff;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 16px 22px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        position: sticky;
+        top: 0;
+      }
+      h1 {
+        font-size: 19px;
+        margin: 0;
+        font-weight: 850;
+      }
+      a,
+      button {
+        cursor: pointer;
+        border: 0;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      a {
+        background: #e2e8f0;
+        color: #334155;
+      }
+      button {
+        background: #059669;
+        color: white;
+      }
+      button.secondary {
+        background: #e2e8f0;
+        color: #334155;
+      }
+      button.danger {
+        background: #fee2e2;
+        color: #b91c1c;
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: auto;
+        padding: 20px;
+        display: grid;
+        grid-template-columns: minmax(280px, 380px) 1fr;
+        gap: 18px;
+      }
+      .panel {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .panel h2 {
+        font-size: 14px;
+        padding: 15px;
+        margin: 0;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      .history {
+        max-height: 75vh;
+        overflow: auto;
+      }
+      .record {
+        padding: 14px;
+        border-bottom: 1px solid #f1f5f9;
+        cursor: pointer;
+      }
+      .record:hover,
+      .record.active {
+        background: #ecfdf5;
+      }
+      .record strong {
+        display: block;
+        margin-bottom: 5px;
+      }
+      .muted {
+        color: #64748b;
+        font-size: 12px;
+      }
+      .amount {
+        font-weight: 850;
+        color: #047857;
+        margin-top: 5px;
+      }
+      .detail {
+        padding: 18px;
+      }
+      .detail-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .receipt {
+        box-sizing: border-box;
+        font-family: monospace;
+        background: white;
+        color: black;
+        line-height: 1.35;
+        margin: 20px auto 0;
+        padding: 3mm 2.5mm;
+        width: 58mm;
+        max-width: 100%;
+        font-size: 11px;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .receipt * {
+        box-sizing: border-box;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .receipt .row {
+        min-width: 0;
+        flex-wrap: wrap;
+        gap: 2px 5px;
+      }
+      .receipt .row > span,
+      .receipt .row > b {
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+      .receipt.w80 {
+        box-sizing: border-box;
+        width: 80mm;
+        font-size: 12px;
+        padding: 4mm;
+      }
+      .dash {
+        border-top: 1px dashed black;
+        margin: 8px 0;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .footer {
+        text-align: center;
+        white-space: pre-line;
+        font-weight: bold;
+        margin-top: 8px;
+      }
+      .empty {
+        padding: 28px;
+        text-align: center;
+        color: #64748b;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      @media (max-width: 760px) {
+        .wrap {
+          grid-template-columns: 1fr;
+          padding: 12px;
+        }
+        .history {
+          max-height: 35vh;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+        }
+        header,
+        .wrap > .panel:first-child,
+        .detail-top,
+        .no-print {
+          display: none !important;
+        }
+        .wrap {
+          display: block;
+          padding: 0;
+          margin: 0;
+        }
+        .panel {
+          border: 0;
+        }
+        .detail {
+          padding: 0;
+        }
+        .receipt {
+          box-sizing: border-box;
+          text-transform: uppercase;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+          margin: 0;
+          box-shadow: none;
+          width: 58mm !important;
+          max-width: 58mm !important;
+        }
+        .receipt * {
+          max-width: 100% !important;
+          overflow-wrap: anywhere !important;
+          word-break: break-word !important;
+        }
+        .receipt.w80 {
+          box-sizing: border-box;
+          width: 80mm !important;
+          max-width: 80mm !important;
+        }
+        @page {
+          margin: 0;
+          size: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>RITA FROZEN</h1>
+        <div class="muted">Riwayat transaksi & cetak ulang nota</div>
+      </div>
+      <a href="rita-frozen-pos.html">← Kembali ke Kasir</a>
+    </header>
+    <div class="wrap">
+      <section class="panel">
+        <h2>Transaksi Terakhir <span id="count" class="muted"></span></h2>
+        <div id="history-list" class="history"></div>
+        <div class="no-print" style="padding: 12px">
+          <button class="danger" onclick="clearHistory()">
+            Hapus Semua Riwayat
+          </button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="detail">
+          <div class="detail-top">
+            <div>
+              <h2 style="padding: 0; border: 0" id="detail-title">
+                Pilih transaksi
+              </h2>
+              <div id="detail-meta" class="muted"></div>
+            </div>
+            <div class="actions no-print">
+              <button class="secondary" onclick="changePaper('58mm')">
+                58 mm</button
+              ><button class="secondary" onclick="changePaper('80mm')">
+                80 mm</button
+              ><button onclick="printSelected()">Cetak Ulang</button
+              ><button
+                class="secondary"
+                id="ble-connect-label"
+                onclick="connectBlePrinter()"
+              >
+                Hubungkan BLE</button
+              ><button onclick="printBluetoothSelected()">
+                Cetak via Bluetooth
+              </button>
+            </div>
+          </div>
+          <div id="receipt-preview" class="empty">
+            Pilih transaksi dari daftar untuk melihat nota.
+          </div>
+        </div>
+      </section>
+    </div>
+    <script>
+      const KEY = "rita_frozen_transaction_history_v1";
+      let history = [],
+        selected = null,
+        paper = "58mm";
+      let blePrinterDevice = null,
+        blePrinterCharacteristic = null;
+      const encoder = new TextEncoder();
+      const esc = (v) =>
+        String(v ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const money = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+      function load() {
+        try {
+          history = JSON.parse(localStorage.getItem(KEY) || "[]");
+          if (!Array.isArray(history)) history = [];
+        } catch (e) {
+          history = [];
+        }
+        history = history
+          .filter(
+            (x) =>
+              x &&
+              x.createdAt &&
+              Date.now() - Date.parse(x.createdAt) < 90 * 86400000,
+          )
+          .slice(0, 100);
+        localStorage.setItem(KEY, JSON.stringify(history));
+        renderList();
+        if (history.length) select(history[0].id);
+      }
+      function renderList() {
+        document.getElementById("count").textContent = `(${history.length})`;
+        let el = document.getElementById("history-list");
+        if (!history.length) {
+          el.innerHTML =
+            '<div class="empty">Belum ada transaksi tersimpan.<br>Transaksi disimpan setelah dicetak atau saat memulai transaksi baru.</div>';
+          return;
+        }
+        el.innerHTML = history
+          .map(
+            (x) =>
+              `<div class="record ${selected === x.id ? "active" : ""}" onclick="select('${esc(x.id)}')"><strong>${esc(x.trxNo)}</strong><div class="muted">${esc(x.dateStr || "")} ${esc(x.timeStr || "")} · ${esc(x.customerName || "Pelanggan umum")}</div><div class="amount">${money(x.grandTotal)}</div></div>`,
+          )
+          .join("");
+      }
+      function select(id) {
+        selected = id;
+        let x = history.find((t) => t.id === id);
+        if (!x) return;
+        document.getElementById("detail-title").textContent = x.trxNo;
+        document.getElementById("detail-meta").textContent =
+          `${x.dateStr || ""} ${x.timeStr || ""} · Kasir: ${x.cashier || "Kasir"}`;
+        document.getElementById("receipt-preview").className = "";
+        document.getElementById("receipt-preview").innerHTML = receipt(x);
+        renderList();
+      }
+      function receipt(x) {
+        let cls = paper === "80mm" ? "w80" : "";
+        return `<div id="printed" class="receipt ${cls}"><div style="text-align:center"><b style="font-size:1.2em">${esc(x.storeName || "RITA FROZEN")}</b>${x.address ? `<div>${esc(x.address)}</div>` : ""}${x.phone ? `<div>Telp: ${esc(x.phone)}</div>` : ""}</div><div class="dash"></div><div class="row"><span>No: ${esc(x.trxNo)}</span><span>${esc(x.dateStr || "")} ${esc(x.timeStr || "")}</span></div><div>Kasir: ${esc(x.cashier || "Kasir")}${x.customerName ? ` · ${esc(x.customerName)}` : ""}</div><div class="dash"></div>${(x.items || []).map((i) => `<div style="margin-bottom:5px"><b>${esc(i.nama)}</b><div class="row"><span>${Number(i.qty)} ${esc(i.satuan)} x ${Number(i.harga).toLocaleString("id-ID")}</span><b>${Number(i.harga * i.qty).toLocaleString("id-ID")}</b></div>${i.deskripsi ? `<div>* ${esc(i.deskripsi)}</div>` : ""}</div>`).join("")}<div class="dash"></div><div class="row"><span>Subtotal</span><span>${money(x.subtotal)}</span></div>${x.discountAmount ? `<div class="row"><span>Diskon</span><span>-${money(x.discountAmount)}</span></div>` : ""}<div class="row" style="font-weight:bold;border-top:1px dashed;margin-top:4px;padding-top:4px"><span>TOTAL</span><span>${money(x.grandTotal)}</span></div><div class="row"><span>Tunai</span><span>${money(x.cashPaid)}</span></div><div class="row"><b>Kembali</b><b>${money(x.change)}</b></div><div class="dash"></div><div class="footer">Barang yang sudah dibeli tidak dapat dikembalikan
+====== TERIMAKASIH ======</div></div>`;
+      }
+      function changePaper(size) {
+        paper = size;
+        if (selected) select(selected);
+      }
+      function printSelected() {
+        if (!selected) return;
+        window.print();
+      }
+      async function connectBlePrinter() {
+        if (!navigator.bluetooth) {
+          alert(
+            "Web Bluetooth tidak tersedia. Gunakan Chrome Android melalui HTTPS atau localhost.",
+          );
+          return;
+        }
+        try {
+          const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: [0x18f0, 0xff00, 0xffe0, 0x180f, 0x1800, 0x1801],
+          });
+          blePrinterDevice = device;
+          device.addEventListener("gattserverdisconnected", () => {
+            blePrinterCharacteristic = null;
+            document.getElementById("ble-connect-label").textContent =
+              "Hubungkan BLE";
+          });
+          const server = await device.gatt.connect();
+          let writable = [];
+          for (const service of await server.getPrimaryServices())
+            for (const ch of await service.getCharacteristics())
+              if (ch.properties.write || ch.properties.writeWithoutResponse)
+                writable.push(ch);
+          if (!writable.length)
+            throw new Error(
+              "Karakteristik GATT write tidak ditemukan. Printer mungkin Bluetooth Classic/SPP atau UUID-nya khusus.",
+            );
+          blePrinterCharacteristic = writable[0];
+          document.getElementById("ble-connect-label").textContent =
+            "Terhubung: " + (device.name || "Printer BLE");
+          alert("Printer BLE terhubung.");
+        } catch (e) {
+          console.error(e);
+          alert(e.message || "Gagal menghubungkan printer BLE.");
+        }
+      }
+      function escposText(x) {
+        const width = paper === "80mm" ? 48 : 32;
+        const upper = (v) => String(v ?? "").toUpperCase();
+        const wrap = (v, limit = width) => {
+          let out = [],
+            line = "";
+          for (const word of upper(v).split(/\s+/)) {
+            if (!word) continue;
+            if (word.length > limit) {
+              if (line) (out.push(line), (line = ""));
+              for (let i = 0; i < word.length; i += limit)
+                out.push(word.slice(i, i + limit));
+            } else if (!line) line = word;
+            else if ((line + " " + word).length <= limit) line += " " + word;
+            else (out.push(line), (line = word));
+          }
+          if (line) out.push(line);
+          return out;
+        };
+        const center = (v) => {
+          let t = upper(v).slice(0, width);
+          return (
+            " ".repeat(Math.max(0, Math.floor((width - t.length) / 2))) + t
+          );
+        };
+        const align = (a, b) => {
+          a = upper(a);
+          b = upper(b);
+          let sp = width - a.length - b.length;
+          if (sp >= 1) return a + " ".repeat(sp) + b;
+          return [...wrap(a), ...wrap(b)].join("\n");
+        };
+        const rule = "-".repeat(width),
+          lines = [
+            center(x.storeName || "RITA FROZEN"),
+            ...wrap(x.address || ""),
+            ...(x.phone ? [center("TELP: " + x.phone)] : []),
+            rule,
+            ...wrap("NO: " + x.trxNo),
+            ...wrap((x.dateStr || "") + " " + (x.timeStr || "")),
+            ...wrap("KASIR: " + (x.cashier || "KASIR")),
+            ...(x.customerName ? wrap("PELANGGAN: " + x.customerName) : []),
+            rule,
+          ];
+        (x.items || []).forEach((i) => {
+          lines.push(...wrap(i.nama));
+          lines.push(
+            align(
+              `${i.qty} ${i.satuan} X ${Number(i.harga || 0).toLocaleString("id-ID")}`,
+              Number(i.harga || 0) * Number(i.qty || 0),
+            ).toLocaleString("id-ID"),
+          );
+          if (i.deskripsi) lines.push(...wrap("* " + i.deskripsi));
+        });
+        lines.push(
+          rule,
+          align("SUBTOTAL", money(x.subtotal)),
+          ...(x.discountAmount
+            ? [align("DISKON", "-" + money(x.discountAmount))]
+            : []),
+          align("TOTAL", money(x.grandTotal)),
+          align("TUNAI", money(x.cashPaid)),
+          align("KEMBALI", money(x.change)),
+          rule,
+          ...wrap("BARANG YANG SUDAH DIBELI TIDAK DAPAT DIKEMBALIKAN"),
+          center("====== TERIMAKASIH ======"),
+          "",
+          "",
+          "",
+        );
+        return lines.join("\n").toUpperCase();
+      }
+      async function sendBle(bytes) {
+        for (let i = 0; i < bytes.length; i += 20) {
+          let chunk = bytes.slice(i, i + 20);
+          if (
+            blePrinterCharacteristic.properties.writeWithoutResponse &&
+            blePrinterCharacteristic.writeValueWithoutResponse
+          )
+            await blePrinterCharacteristic.writeValueWithoutResponse(chunk);
+          else await blePrinterCharacteristic.writeValue(chunk);
+          await new Promise((r) => setTimeout(r, 15));
+        }
+      }
+      async function printBluetoothSelected() {
+        let x = history.find((t) => t.id === selected);
+        if (!x) return alert("Pilih transaksi terlebih dahulu.");
+        if (!blePrinterCharacteristic)
+          return alert("Hubungkan printer BLE terlebih dahulu.");
+        try {
+          await sendBle(new Uint8Array([0x1b, 0x40, 0x1b, 0x61, 0x00]));
+          await sendBle(encoder.encode(escposText(x) + "\n"));
+          await sendBle(new Uint8Array([0x1b, 0x61, 0x00, 0x1d, 0x56, 0x00]));
+          alert("Perintah cetak ulang dikirim ke printer BLE.");
+        } catch (e) {
+          console.error(e);
+          alert(e.message || "Gagal mencetak melalui Bluetooth.");
+        }
+      }
+      function clearHistory() {
+        if (
+          !confirm(
+            "Hapus seluruh riwayat transaksi yang tersimpan di browser ini?",
+          )
+        )
+          return;
+        localStorage.removeItem(KEY);
+        history = [];
+        selected = null;
+        renderList();
+        document.getElementById("detail-title").textContent = "Pilih transaksi";
+        document.getElementById("detail-meta").textContent = "";
+        document.getElementById("receipt-preview").className = "empty";
+        document.getElementById("receipt-preview").textContent =
+          "Riwayat sudah dihapus.";
+      }
+      load();
+    </script>
+  </body>
+</html>
