@@ -80,32 +80,16 @@
         box-shadow: 0 12px 28px -5px rgba(0, 0, 0, 0.14);
         transition: width 0.2s ease;
       }
-      .receipt-paper * {
-        box-sizing: border-box;
-        max-width: 100%;
-        overflow-wrap: anywhere;
-        word-break: break-word;
-      }
-      .receipt-paper [style*="display: flex"] {
-        min-width: 0;
-        flex-wrap: wrap;
-        gap: 2px 5px;
-      }
-      .receipt-paper [style*="display: flex"] > span {
-        min-width: 0;
-        flex: 1 1 auto;
-      }
+      .receipt-paper * { box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+      .receipt-item-name { display:block; width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.25; }
+      .receipt-item-row { display:flex; justify-content:space-between; align-items:flex-start; gap:2px; min-width:0; }
+      .receipt-item-row span:first-child { min-width:0; flex:1 1 auto; overflow-wrap:anywhere; }
+      .receipt-item-row span:last-child { flex:0 0 auto; white-space:nowrap; text-align:right; }
+      .receipt-paper [style*="display: flex"] { min-width: 0; flex-wrap: wrap; gap: 2px 5px; }
+      .receipt-paper [style*="display: flex"] > span { min-width: 0; flex: 1 1 auto; }
 
-      .receipt-58mm {
-        width: 58mm;
-        font-size: 10px;
-        padding: 3mm 2.5mm;
-      }
-      .receipt-80mm {
-        width: 80mm;
-        font-size: 11.5px;
-        padding: 4mm;
-      }
+      .receipt-58mm { width: 58mm; font-size: 11px; padding: 2.2mm 2mm; }
+      .receipt-80mm { width: 80mm; font-size: 13px; padding: 3mm; }
 
       .receipt-divider {
         border-top: 1px dashed #000;
@@ -144,8 +128,8 @@
 
         #printable-receipt {
           box-sizing: border-box !important;
-          width: 58mm;
-          max-width: 58mm;
+          width: 58mm !important;
+          max-width: 58mm !important;
           text-transform: uppercase !important;
           overflow-wrap: anywhere !important;
           word-break: break-word !important;
@@ -153,15 +137,26 @@
           margin: 0 !important;
           border: none !important;
         }
-        #printable-receipt.receipt-80mm {
-          width: 80mm;
-          max-width: 80mm;
-        }
-        #printable-receipt * {
-          max-width: 100% !important;
-          overflow-wrap: anywhere !important;
-          word-break: break-word !important;
-        }
+        #printable-receipt.receipt-80mm { width: 80mm !important; max-width: 80mm !important; }
+        #printable-receipt * { max-width: 100% !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
+      }
+
+      /* Action bar preview: responsive, no clipped labels or buttons */
+      #modal-receipt-preview > div > div:last-child { display:flex; flex-wrap:wrap; align-items:stretch; gap:10px; }
+      #modal-receipt-preview > div > div:last-child > button,
+      #modal-receipt-preview > div > div:last-child > div > button { box-sizing:border-box; min-width:0; max-width:100%; min-height:44px; padding:10px 12px; white-space:normal; overflow-wrap:anywhere; line-height:1.25; }
+      #modal-receipt-preview > div > div:last-child > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; min-width:0; width:100%; }
+      #modal-receipt-preview #ble-connect-label { display:block; min-width:0; overflow-wrap:anywhere; word-break:break-word; }
+      @media (min-width:640px) {
+        #modal-receipt-preview > div > div:last-child { flex-wrap:nowrap; }
+        #modal-receipt-preview > div > div:last-child > button { flex:0 0 auto; }
+        #modal-receipt-preview > div > div:last-child > div { display:flex; flex:1 1 auto; width:auto; flex-wrap:wrap; }
+        #modal-receipt-preview > div > div:last-child > div > button { flex:1 1 110px; }
+      }
+      @media (max-width:380px) {
+        #modal-receipt-preview > div > div:last-child { padding-left:12px!important; padding-right:12px!important; }
+        #modal-receipt-preview > div > div:last-child > div { grid-template-columns:minmax(0,1fr); }
+        #modal-receipt-preview > div > div:last-child > button { width:100%; }
       }
     </style>
   </head>
@@ -1176,13 +1171,9 @@
               rows="2"
               readonly
               class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-slate-100 focus:outline-none"
-            >
-Barang yang sudah dibeli tidak dapat dikembalikan
-====== TERIMAKASIH ======</textarea
-            >
-            <p class="text-[10px] text-slate-500 mt-1">
-              Footer struk ditetapkan untuk RITA FROZEN.
-            </p>
+            >Barang yang sudah dibeli tidak dapat dikembalikan
+====== TERIMAKASIH ======</textarea>
+            <p class="text-[10px] text-slate-500 mt-1">Footer struk ditetapkan untuk RITA FROZEN.</p>
           </div>
 
           <div class="pt-2 flex justify-end gap-2">
@@ -1392,8 +1383,7 @@ Barang yang sudah dibeli tidak dapat dikembalikan
         phone: "0812-3456-7890",
         cashier: "Kasir",
         paperSize: "58mm",
-        footer:
-          "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======",
+        footer: "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======",
       };
 
       // Data Fallback jika API sedang offline/CORS blocked
@@ -1508,8 +1498,7 @@ Barang yang sudah dibeli tidak dapat dikembalikan
           if (savedSettings)
             storeSettings = { ...storeSettings, ...JSON.parse(savedSettings) };
           storeSettings.name = "RITA FROZEN";
-          storeSettings.footer =
-            "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======";
+          storeSettings.footer = "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======";
 
           const savedCounter = localStorage.getItem(STORAGE_KEYS.TRX_COUNTER);
           if (savedCounter) trxCounter = parseInt(savedCounter, 10) || 1;
@@ -2490,8 +2479,7 @@ Barang yang sudah dibeli tidak dapat dikembalikan
           cashier:
             document.getElementById("set-cashier-name").value.trim() || "Kasir",
           paperSize: selectedPaper,
-          footer:
-            "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======",
+          footer: "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======",
         };
 
         localStorage.setItem(
@@ -2555,12 +2543,15 @@ Barang yang sudah dibeli tidak dapat dikembalikan
                 ? `<div style="font-size: 0.9em; font-style: italic; margin-top: 1px; padding-left: 4px;">* ${escapeHtml(item.deskripsi.trim())}</div>`
                 : "";
 
+            const nameLimit = paperSize === "80mm" ? 34 : 22;
+            const rawName = String(item.nama || "");
+            const shortName = rawName.length > nameLimit ? rawName.slice(0, nameLimit - 1).trimEnd() + "…" : rawName;
             return `
-          <div style="margin-bottom: 5px;">
-            <div style="font-weight: 700; word-break: break-word;">${escapeHtml(item.nama)}</div>
-            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <div style="margin-bottom:4px;min-width:0;">
+            <div class="receipt-item-name" title="${escapeHtml(rawName)}" style="font-weight:700;">${escapeHtml(shortName)}</div>
+            <div class="receipt-item-row">
               <span>${item.qty} ${escapeHtml(item.satuan)} x ${formatNumber(item.harga)}</span>
-              <span style="font-weight: 600;">${formatNumber(rowTotal)}</span>
+              <span style="font-weight:600;">${formatNumber(rowTotal)}</span>
             </div>
             ${descHtml}
           </div>
@@ -2635,6 +2626,7 @@ Barang yang sudah dibeli tidak dapat dikembalikan
           <!-- Footer -->
           <div style="text-align: center; margin-top: 6px; font-size: 0.92em;">
             <div style="white-space: pre-line; font-weight: 700;">${escapeHtml(storeSettings.footer)}</div>
+            <div style="margin-top: 3px; font-size: 0.85em;">*** LUNAS ***</div>
           </div>
         </div>
       `;
@@ -2694,17 +2686,14 @@ Barang yang sudah dibeli tidak dapat dikembalikan
 
       async function connectBlePrinter() {
         if (!navigator.bluetooth) {
-          showToast(
-            "Web Bluetooth tidak tersedia. Buka melalui Chrome Android dan HTTPS.",
-            "error",
-          );
+          showToast("Web Bluetooth tidak tersedia. Buka melalui Chrome Android dan HTTPS.", "error");
           return;
         }
         try {
           // UUID service yang sering dipakai printer BLE. Tiap vendor dapat memakai UUID berbeda.
           const device = await navigator.bluetooth.requestDevice({
             acceptAllDevices: true,
-            optionalServices: [0x18f0, 0xff00, 0xffe0, 0x180f, 0x1800, 0x1801],
+            optionalServices: [0x18f0, 0xff00, 0xffe0, 0x180f, 0x1800, 0x1801]
           });
           blePrinterDevice = device;
           device.addEventListener("gattserverdisconnected", () => {
@@ -2719,119 +2708,70 @@ Barang yang sudah dibeli tidak dapat dikembalikan
           for (const service of services) {
             const chars = await service.getCharacteristics();
             for (const ch of chars) {
-              if (ch.properties.write || ch.properties.writeWithoutResponse)
-                writable.push(ch);
+              if (ch.properties.write || ch.properties.writeWithoutResponse) writable.push(ch);
             }
           }
           if (!writable.length) {
-            throw new Error(
-              "Karakteristik GATT yang bisa ditulis tidak ditemukan. UUID printer mungkin belum masuk daftar layanan yang diizinkan.",
-            );
+            throw new Error("Karakteristik GATT yang bisa ditulis tidak ditemukan. UUID printer mungkin belum masuk daftar layanan yang diizinkan.");
           }
           // Banyak printer memiliki satu karakteristik write. Jika lebih dari satu, pilih yang pertama.
           blePrinterCharacteristic = writable[0];
           const label = document.getElementById("ble-connect-label");
-          if (label)
-            label.textContent = "Terhubung: " + (device.name || "Printer BLE");
+          if (label) label.textContent = "Terhubung: " + (device.name || "Printer BLE");
           showToast("Printer BLE berhasil terhubung.", "success");
         } catch (error) {
           console.error("BLE printer connect error", error);
-          showToast(
-            error.message || "Gagal menghubungkan printer BLE.",
-            "error",
-          );
+          showToast(error.message || "Gagal menghubungkan printer BLE.", "error");
         }
       }
 
       function receiptTextForEscPos() {
-        const { subtotal, discountAmount, grandTotal, cashPaid, change } =
-          getTotalsData();
+        const { subtotal, discountAmount, grandTotal, cashPaid, change } = getTotalsData();
         const width = storeSettings.paperSize === "80mm" ? 48 : 32;
         const center = (text) => {
-          const t = String(text || "")
-            .toUpperCase()
-            .slice(0, width);
-          return (
-            " ".repeat(Math.max(0, Math.floor((width - t.length) / 2))) + t
-          );
+          const t = String(text || "").toUpperCase().slice(0, width);
+          return " ".repeat(Math.max(0, Math.floor((width - t.length) / 2))) + t;
         };
         const wrap = (text, limit = width) => {
-          const words = String(text || "")
-            .toUpperCase()
-            .split(/\s+/);
+          const words = String(text || "").toUpperCase().split(/\s+/);
           const lines = [];
           let line = "";
           for (const word of words) {
             if (!word) continue;
             if (word.length > limit) {
-              if (line) (lines.push(line), (line = ""));
-              for (let i = 0; i < word.length; i += limit)
-                lines.push(word.slice(i, i + limit));
+              if (line) lines.push(line), line = "";
+              for (let i = 0; i < word.length; i += limit) lines.push(word.slice(i, i + limit));
             } else if (!line) line = word;
             else if ((line + " " + word).length <= limit) line += " " + word;
-            else {
-              lines.push(line);
-              line = word;
-            }
+            else { lines.push(line); line = word; }
           }
           if (line) lines.push(line);
           return lines;
         };
         const rule = "-".repeat(width);
         const align = (label, value) => {
-          label = String(label).toUpperCase();
-          value = String(value).toUpperCase();
+          label = String(label).toUpperCase(); value = String(value).toUpperCase();
           const space = Math.max(1, width - label.length - value.length);
-          if (label.length + value.length + space <= width)
-            return label + " ".repeat(space) + value;
+          if (label.length + value.length + space <= width) return label + " ".repeat(space) + value;
           return [...wrap(label), ...wrap(value)].join("\n");
         };
-        const lines = [
-          center(storeSettings.name),
-          ...wrap(storeSettings.address),
-          ...(storeSettings.phone
-            ? [center("TELP: " + storeSettings.phone)]
-            : []),
-          rule,
-          ...wrap("NO: " + updateTrxNumberDisplay()),
-          ...wrap(
-            getJakartaDateTimeStrings().dateStr +
-              " " +
-              getJakartaDateTimeStrings().timeStr,
-          ),
+        const lines = [center(storeSettings.name), ...wrap(storeSettings.address),
+          ...(storeSettings.phone ? [center("TELP: " + storeSettings.phone)] : []), rule,
+          ...wrap("NO: " + updateTrxNumberDisplay()), ...wrap(getJakartaDateTimeStrings().dateStr + " " + getJakartaDateTimeStrings().timeStr),
           ...wrap("KASIR: " + storeSettings.cashier),
-          ...(document.getElementById("customer-name-input").value.trim()
-            ? wrap(
-                "PLG: " +
-                  document.getElementById("customer-name-input").value.trim(),
-              )
-            : []),
-          rule,
-        ];
-        cart.forEach((item) => {
-          lines.push(...wrap(item.nama));
-          lines.push(
-            align(
-              `${item.qty} ${item.satuan} X ${formatNumber(item.harga)}`,
-              formatNumber(item.harga * item.qty),
-            ),
-          );
+          ...(document.getElementById("customer-name-input").value.trim() ? wrap("PLG: " + document.getElementById("customer-name-input").value.trim()) : []), rule];
+        cart.forEach(item => {
+          const itemName = String(item.nama || "").toUpperCase();
+          const nameLimit = width - 2;
+          lines.push(itemName.length > nameLimit ? itemName.slice(0, nameLimit - 1).trimEnd() + "…" : itemName);
+          lines.push(align(`${item.qty} ${item.satuan} X ${formatNumber(item.harga)}`, formatNumber(item.harga * item.qty)));
           if (item.deskripsi) lines.push(...wrap("* " + item.deskripsi));
         });
         lines.push(rule, align("SUBTOTAL", formatIDR(subtotal)));
-        if (discountAmount > 0)
-          lines.push(align("DISKON", "-" + formatIDR(discountAmount)));
-        lines.push(
-          align("TOTAL", formatIDR(grandTotal)),
-          align("TUNAI", formatIDR(cashPaid > 0 ? cashPaid : grandTotal)),
-          align("KEMBALI", formatIDR(cashPaid > 0 ? Math.max(change, 0) : 0)),
-          rule,
-          ...wrap("BARANG YANG SUDAH DIBELI TIDAK DAPAT DIKEMBALIKAN"),
-          center("====== TERIMAKASIH ======"),
-          "",
-          "",
-          "",
-        );
+        if (discountAmount > 0) lines.push(align("DISKON", "-" + formatIDR(discountAmount)));
+        lines.push(align("TOTAL", formatIDR(grandTotal)), align("TUNAI", formatIDR(cashPaid > 0 ? cashPaid : grandTotal)),
+          align("KEMBALI", formatIDR(cashPaid > 0 ? Math.max(change, 0) : 0)), rule,
+          ...wrap("BARANG YANG SUDAH DIBELI TIDAK DAPAT DIKEMBALIKAN"), center("====== TERIMAKASIH ======"), center("*** LUNAS ***"), "", "", "");
         return lines.join("\n").toUpperCase();
       }
 
@@ -2839,15 +2779,12 @@ Barang yang sudah dibeli tidak dapat dikembalikan
         // Chunk kecil menjaga kompatibilitas dengan MTU printer BLE yang rendah.
         for (let offset = 0; offset < bytes.length; offset += 20) {
           const chunk = bytes.slice(offset, offset + 20);
-          if (
-            blePrinterCharacteristic.properties.writeWithoutResponse &&
-            blePrinterCharacteristic.writeValueWithoutResponse
-          ) {
+          if (blePrinterCharacteristic.properties.writeWithoutResponse && blePrinterCharacteristic.writeValueWithoutResponse) {
             await blePrinterCharacteristic.writeValueWithoutResponse(chunk);
           } else {
             await blePrinterCharacteristic.writeValue(chunk);
           }
-          await new Promise((resolve) => setTimeout(resolve, 15));
+          await new Promise(resolve => setTimeout(resolve, 15));
         }
       }
 
@@ -2856,15 +2793,9 @@ Barang yang sudah dibeli tidak dapat dikembalikan
           showToast("Hubungkan printer BLE terlebih dahulu.", "warning");
           return;
         }
-        if (!cart.length) {
-          showToast("Keranjang masih kosong!", "warning");
-          return;
-        }
+        if (!cart.length) { showToast("Keranjang masih kosong!", "warning"); return; }
         const { grandTotal, cashPaid } = getTotalsData();
-        if (cashPaid > 0 && cashPaid < grandTotal) {
-          showToast("Uang tunai kurang dari Total Bayar!", "error");
-          return;
-        }
+        if (cashPaid > 0 && cashPaid < grandTotal) { showToast("Uang tunai kurang dari Total Bayar!", "error"); return; }
         try {
           saveCompletedTransaction();
           // ESC @ initialize; ESC a 1 center / ESC a 0 left; GS V 0 cut (jika printer mendukung cutter).
@@ -2872,16 +2803,11 @@ Barang yang sudah dibeli tidak dapat dikembalikan
           const text = receiptTextForEscPos();
           await writeBleBytes(new Uint8Array([0x1b, 0x40, 0x1b, 0x61, 0x00]));
           await writeBleBytes(encoder.encode(text + "\n"));
-          await writeBleBytes(
-            new Uint8Array([0x1b, 0x61, 0x00, 0x1d, 0x56, 0x00]),
-          );
+          await writeBleBytes(new Uint8Array([0x1b, 0x61, 0x00, 0x1d, 0x56, 0x00]));
           showToast("Perintah struk terkirim ke printer BLE.", "success");
         } catch (error) {
           console.error("BLE print error", error);
-          showToast(
-            error.message || "Gagal mengirim struk ke printer.",
-            "error",
-          );
+          showToast(error.message || "Gagal mengirim struk ke printer.", "error");
         }
       }
 
@@ -2889,55 +2815,29 @@ Barang yang sudah dibeli tidak dapat dikembalikan
       function saveCompletedTransaction() {
         if (!cart.length) return;
         try {
-          const history = JSON.parse(
-            localStorage.getItem(STORAGE_KEYS.HISTORY) || "[]",
-          );
-          const { subtotal, discountAmount, grandTotal, cashPaid, change } =
-            getTotalsData();
+          const history = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || "[]");
+          const { subtotal, discountAmount, grandTotal, cashPaid, change } = getTotalsData();
           const trxNo = updateTrxNumberDisplay();
           const { dateStr, timeStr } = getJakartaDateTimeStrings();
           const record = {
-            id: `${trxNo}-${Date.now()}`,
-            trxNo,
-            createdAt: new Date().toISOString(),
-            dateStr,
-            timeStr,
-            customerName: document
-              .getElementById("customer-name-input")
-              .value.trim(),
-            cashier: storeSettings.cashier,
-            storeName: storeSettings.name,
-            address: storeSettings.address,
-            phone: storeSettings.phone,
-            paperSize: storeSettings.paperSize,
-            footer:
-              "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======",
-            items: cart.map((item) => ({ ...item })),
-            subtotal,
-            discountAmount,
-            grandTotal,
+            id: `${trxNo}-${Date.now()}`, trxNo, createdAt: new Date().toISOString(),
+            dateStr, timeStr, customerName: document.getElementById("customer-name-input").value.trim(),
+            cashier: storeSettings.cashier, storeName: storeSettings.name,
+            address: storeSettings.address, phone: storeSettings.phone,
+            paperSize: storeSettings.paperSize, footer: "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======",
+            items: cart.map(item => ({...item})), subtotal, discountAmount, grandTotal,
             cashPaid: cashPaid > 0 ? cashPaid : grandTotal,
-            change: cashPaid > 0 ? Math.max(change, 0) : 0,
+            change: cashPaid > 0 ? Math.max(change, 0) : 0
           };
-          const existing = history.findIndex((item) => item.trxNo === trxNo);
-          if (existing >= 0)
-            history[existing] = {
-              ...history[existing],
-              ...record,
-              id: history[existing].id,
-            };
+          const existing = history.findIndex(item => item.trxNo === trxNo);
+          if (existing >= 0) history[existing] = {...history[existing], ...record, id: history[existing].id};
           else history.unshift(record);
           const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
-          const cleaned = history
-            .filter((item) => Date.parse(item.createdAt) >= cutoff)
-            .slice(0, 100);
+          const cleaned = history.filter(item => Date.parse(item.createdAt) >= cutoff).slice(0, 100);
           localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(cleaned));
         } catch (e) {
           console.warn("Gagal menyimpan riwayat transaksi:", e);
-          showToast(
-            "Riwayat tidak dapat disimpan. Storage browser mungkin penuh.",
-            "warning",
-          );
+          showToast("Riwayat tidak dapat disimpan. Storage browser mungkin penuh.", "warning");
         }
       }
 
