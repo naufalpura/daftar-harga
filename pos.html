@@ -88,8 +88,26 @@
       .receipt-paper [style*="display: flex"] { min-width: 0; flex-wrap: wrap; gap: 2px 5px; }
       .receipt-paper [style*="display: flex"] > span { min-width: 0; flex: 1 1 auto; }
 
-      .receipt-58mm { width: 58mm; font-size: 11px; padding: 2.2mm 2mm; }
-      .receipt-80mm { width: 80mm; font-size: 13px; padding: 3mm; }
+      /* Styling ukuran kertas struk 58mm & 80mm */
+      .receipt-58mm {
+        width: 58mm;
+        font-size: 11px;
+        padding: 2.2mm 2mm 16mm 2mm;
+      }
+
+      .receipt-80mm {
+        width: 80mm;
+        font-size: 12.5px;
+        padding: 3mm 3.5mm 28mm 3.5mm;
+      }
+
+      .receipt-cut-feed {
+        height: 12mm;
+      }
+
+      .receipt-80mm .receipt-cut-feed {
+        height: 20mm;
+      }
 
       .receipt-divider {
         border-top: 1px dashed #000;
@@ -147,14 +165,24 @@
           box-sizing: border-box !important;
           width: 58mm !important;
           max-width: 58mm !important;
-          text-transform: uppercase !important;
-          overflow-wrap: anywhere !important;
-          word-break: break-word !important;
-          box-shadow: none !important;
           margin: 0 !important;
+          padding: 2mm 2mm 16mm 2mm !important;
+          box-shadow: none !important;
           border: none !important;
         }
-        #printable-receipt.receipt-80mm { width: 80mm !important; max-width: 80mm !important; }
+        #printable-receipt.receipt-80mm {
+          width: 80mm !important;
+          max-width: 80mm !important;
+          padding: 2.5mm 3mm 28mm 3mm !important;
+        }
+        #printable-receipt .receipt-cut-feed {
+          display: block !important;
+          height: 14mm !important;
+        }
+
+        #printable-receipt.receipt-80mm .receipt-cut-feed {
+          height: 22mm !important;
+        }
         #printable-receipt * { max-width: 100% !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
         #printable-receipt .receipt-summary-row { display:flex !important; flex-wrap:nowrap !important; justify-content:space-between !important; gap:4px !important; }
         #printable-receipt .receipt-summary-row span:last-child { white-space:nowrap !important; text-align:right !important; }
@@ -1192,7 +1220,7 @@
               rows="2"
               readonly
               class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-slate-100 focus:outline-none"
-            >Barang yang sudah dibeli tidak dapat dikembalikan
+            >Barang yang sudah dibeli tidak dapat ditukar atau dikembalikan
 ====== TERIMAKASIH ======</textarea>
             <p class="text-[10px] text-slate-500 mt-1">Footer struk ditetapkan untuk RITA FROZEN.</p>
           </div>
@@ -1400,11 +1428,11 @@
 
       let storeSettings = {
         name: "RITA FROZEN",
-        address: "Jl. Raya Kudus - Colo, Kudus",
-        phone: "0812-3456-7890",
-        cashier: "Kasir",
+        address: "Cendono, Kec. Dawe, Kab. Kudus, Jawa Tengah",
+        phone: "081328951011",
+        cashier: "Nugzzy",
         paperSize: "58mm",
-        footer: "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======",
+        footer: "Barang yang sudah dibeli tidak dapat ditukar atau dikembalikan\n====== TERIMAKASIH ======",
       };
 
       // Data Fallback jika API sedang offline/CORS blocked
@@ -1519,7 +1547,7 @@
           if (savedSettings)
             storeSettings = { ...storeSettings, ...JSON.parse(savedSettings) };
           storeSettings.name = "RITA FROZEN";
-          storeSettings.footer = "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======";
+          storeSettings.footer = "Barang yang sudah dibeli tidak dapat ditukar atau dikembalikan\n====== TERIMAKASIH ======";
 
           const savedCounter = localStorage.getItem(STORAGE_KEYS.TRX_COUNTER);
           if (savedCounter) trxCounter = parseInt(savedCounter, 10) || 1;
@@ -2500,7 +2528,7 @@
           cashier:
             document.getElementById("set-cashier-name").value.trim() || "Kasir",
           paperSize: selectedPaper,
-          footer: "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======",
+          footer: "Barang yang sudah dibeli tidak dapat ditukar atau dikembalikan\n====== TERIMAKASIH ======",
         };
 
         localStorage.setItem(
@@ -2646,6 +2674,7 @@
 
           <!-- Footer -->
           <div class="receipt-footer">${escapeHtml(storeSettings.footer)}</div>
+          <div class="receipt-cut-feed"></div>
         </div>
       `;
       }
@@ -2789,7 +2818,7 @@
         if (discountAmount > 0) lines.push(align("DISKON", "-" + formatIDR(discountAmount)));
         lines.push(align("TOTAL", formatIDR(grandTotal)), align("TUNAI", formatIDR(cashPaid > 0 ? cashPaid : grandTotal)),
           align("KEMBALI", formatIDR(cashPaid > 0 ? Math.max(change, 0) : 0)), rule,
-          ...wrap("BARANG YANG SUDAH DIBELI TIDAK DAPAT DIKEMBALIKAN"), center("====== TERIMAKASIH ======"), "", "");
+          ...wrap("BARANG YANG SUDAH DIBELI TIDAK DAPAT DITUKAR ATAU DIKEMBALIKAN"), center("====== TERIMAKASIH ======"), "", "");
         return lines.join("\n").toUpperCase();
       }
 
@@ -2842,7 +2871,7 @@
             dateStr, timeStr, customerName: document.getElementById("customer-name-input").value.trim(),
             cashier: storeSettings.cashier, storeName: storeSettings.name,
             address: storeSettings.address, phone: storeSettings.phone,
-            paperSize: storeSettings.paperSize, footer: "Barang yang sudah dibeli tidak dapat dikembalikan\n====== TERIMAKASIH ======",
+            paperSize: storeSettings.paperSize, footer: "Barang yang sudah dibeli tidak dapat ditukar atau dikembalikan\n====== TERIMAKASIH ======",
             items: cart.map(item => ({...item})), subtotal, discountAmount, grandTotal,
             cashPaid: cashPaid > 0 ? cashPaid : grandTotal,
             change: cashPaid > 0 ? Math.max(change, 0) : 0
