@@ -88,26 +88,8 @@
       .receipt-paper [style*="display: flex"] { min-width: 0; flex-wrap: wrap; gap: 2px 5px; }
       .receipt-paper [style*="display: flex"] > span { min-width: 0; flex: 1 1 auto; }
 
-      /* Styling ukuran kertas struk 58mm & 80mm */
-      .receipt-58mm {
-        width: 58mm;
-        font-size: 11px;
-        padding: 2.2mm 2mm 16mm 2mm;
-      }
-
-      .receipt-80mm {
-        width: 80mm;
-        font-size: 12.5px;
-        padding: 3mm 3.5mm 28mm 3.5mm;
-      }
-
-      .receipt-cut-feed {
-        height: 12mm;
-      }
-
-      .receipt-80mm .receipt-cut-feed {
-        height: 20mm;
-      }
+      .receipt-58mm { width: 58mm; font-size: 11px; padding: 2.2mm 2mm; }
+      .receipt-80mm { width: 80mm; font-size: 13px; padding: 3mm; }
 
       .receipt-divider {
         border-top: 1px dashed #000;
@@ -165,24 +147,14 @@
           box-sizing: border-box !important;
           width: 58mm !important;
           max-width: 58mm !important;
-          margin: 0 !important;
-          padding: 2mm 2mm 16mm 2mm !important;
+          text-transform: uppercase !important;
+          overflow-wrap: anywhere !important;
+          word-break: break-word !important;
           box-shadow: none !important;
+          margin: 0 !important;
           border: none !important;
         }
-        #printable-receipt.receipt-80mm {
-          width: 80mm !important;
-          max-width: 80mm !important;
-          padding: 2.5mm 3mm 28mm 3mm !important;
-        }
-        #printable-receipt .receipt-cut-feed {
-          display: block !important;
-          height: 14mm !important;
-        }
-
-        #printable-receipt.receipt-80mm .receipt-cut-feed {
-          height: 22mm !important;
-        }
+        #printable-receipt.receipt-80mm { width: 80mm !important; max-width: 80mm !important; }
         #printable-receipt * { max-width: 100% !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
         #printable-receipt .receipt-summary-row { display:flex !important; flex-wrap:nowrap !important; justify-content:space-between !important; gap:4px !important; }
         #printable-receipt .receipt-summary-row span:last-child { white-space:nowrap !important; text-align:right !important; }
@@ -2674,7 +2646,6 @@
 
           <!-- Footer -->
           <div class="receipt-footer">${escapeHtml(storeSettings.footer)}</div>
-          <div class="receipt-cut-feed"></div>
         </div>
       `;
       }
